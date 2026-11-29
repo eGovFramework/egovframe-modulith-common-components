@@ -1,0 +1,63 @@
+# egovframe-modulith-common-components 검색(OpenSearch) 연동 (docker-compose.yml 에 덧붙여 사용)
+# 실행 : docker compose -f docker-compose.yml -f docker-compose.opensearch.yml up -d --build
+#
+# 사전 준비 : 검색 설정 디렉토리(EGOV_SEARCH_CONFIG_DIR, 기본 ~/EgovSearch-Config)
+#   config/searchConfig.json, model/model.onnx, model/tokenizer.json, example/{stoptags,synonyms,dictionaryRules}.txt
+#   searchConfig.json 의 경로는 ${HOME}/EgovSearch-Config/... 형식이어야 합니다 (컨테이너 HOME=/app).
+# 로컬 개발용 단일 노드 : 보안 플러그인 비활성(HTTP, 인증 없음). 운영은 보안 플러그인(HTTPS) 을 사용합니다.
+# 최초 기동 후 색인 생성·적재는 README 의 검색 모듈 안내를 따릅니다.
+
+services:
+  egovframe-modulith-common-components-opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    container_name: egovframe-modulith-common-components-opensearch
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      OPENSEARCH_JAVA_OPTS: ${OPENSEARCH_JAVA_OPTS:--Xms512m -Xmx512m}
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+    # 한글 형태소 분석(nori-tokenizer) 플러그인 설치 후 기동
+    command:
+      - bash
+      - -c
+      - |
+        bin/opensearch-plugin list | grep -q analysis-nori || bin/opensearch-plugin install --batch analysis-nori
+        exec ./opensearch-docker-entrypoint.sh
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      # 호스트 접속 포트 (이미 사용 중이면 OPENSEARCH_PORT 로 변경)
+      - "127.0.0.1:${OPENSEARCH_PORT:-9200}:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow\\&timeout=5s || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  egovframe-modulith-common-components:
+    environment:
+      # application.yml 의 opensearch.* 를 환경변수로 덮어씀 (opensearch.url → OPENSEARCH_URL)
+      OPENSEARCH_PROTOCOL: http
+      OPENSEARCH_URL: egovframe-modulith-common-components-opensearch
+      OPENSEARCH_PORT: "9200"
+      OPENSEARCH_SYNCLOG_ENABLED: "true"
+      # 검색 설정 파일 (app.search-config-path)
+      APP_SEARCHCONFIGPATH: /app/EgovSearch-Config/config/searchConfig.json
+    volumes:
+      - ${EGOV_SEARCH_CONFIG_DIR:-${HOME}/EgovSearch-Config}:/app/EgovSearch-Config:ro
+    depends_on:
+      egovframe-modulith-common-components-opensearch:
+        condition: service_healthy
+
+volumes:
+  opensearch-data:

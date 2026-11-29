@@ -1,0 +1,14 @@
+package egovframework.com.ext;
+
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class EgovSearchConfig {
+    private String modelPath;
+    private String tokenizerPath;
+    private String stopTagsPath;
+    private String synonymsPath;
+    private String dictionaryRulesPath;
+}

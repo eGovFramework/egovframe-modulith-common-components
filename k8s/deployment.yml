@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egovframe-modulith-common-components
+  labels:
+    app.kubernetes.io/name: egovframe-modulith-common-components
+    app.kubernetes.io/part-of: egovframe-template
+spec:
+  # 내장 HSQLDB(인메모리)는 Pod 간 데이터가 공유되지 않음. 외부 DB 연동 전까지 1개로 유지
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: egovframe-modulith-common-components
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: egovframe-modulith-common-components
+        app.kubernetes.io/part-of: egovframe-template
+    spec:
+      # 비동기 이벤트 큐 처리 대기(spring.task.execution.shutdown 30s) + 웹 요청 정상 종료보다 길게
+      terminationGracePeriodSeconds: 60
+      # Dockerfile 의 실행 계정(UID/GID 1000)과 동일
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: app
+          # Replace with your registry/tag, e.g. ghcr.io/<org>/egovframe-modulith-common-components:5.1.0
+          image: egovframe-modulith-common-components:5.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9000
+          env:
+            # JVM 옵션 : 컨테이너 메모리 limit 기준으로 힙 크기 결정
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+            # Swagger UI 비활성 (개발 클러스터에서 사용 시 "true")
+            - name: SPRINGDOC_ENABLED
+              value: "false"
+          # 암호화 키 (secret.yml)
+          # 검색(OpenSearch) 접속정보 (k8s/search/secret.yml), 없으면 검색 비활성
+          envFrom:
+            - secretRef:
+                name: egovframe-modulith-common-components
+                optional: true
+            - secretRef:
+                name: egovframe-modulith-common-components-search
+                optional: true
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              # 검색 사용 시 ONNX 임베딩 모델 적재로 메모리 사용량 증가
+              memory: "2Gi"
+          # 기동(HSQLDB 초기화·인가 메타데이터 적재) 완료 전 재시작 방지
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: upload
+              mountPath: /upload
+            # 내장 Tomcat 작업 디렉토리 등 (readOnlyRootFilesystem)
+            - name: tmp
+              mountPath: /tmp
+            # 검색 설정 (k8s/search/ 적용 시) : searchConfig.json 의 ${HOME}/EgovSearch-Config 경로
+            - name: search-config
+              mountPath: /app/EgovSearch-Config
+              readOnly: true
+      volumes:
+        # 첨부파일 저장소 : Pod 재생성 시 유실되므로 운영은 PVC(레플리카 2개 이상이면 ReadWriteMany)로 교체
+        - name: upload
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        # 검색 미사용 시 빈 디렉토리. 검색 사용 시 모델 파일이 담긴 PVC 로 교체 (k8s/README.md 3-3)
+        - name: search-config
+          emptyDir: {}

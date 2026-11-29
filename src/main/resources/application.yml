@@ -1,0 +1,189 @@
+# 단일 설정(프로파일 미사용). 비밀값·환경별 값은 환경변수로 덮어쓰고, 지정하지 않으면 로컬 개발 기본값을 사용한다.
+server:
+  port: 9000
+  servlet:
+    session:
+      tracking-modes: cookie
+      # 세션 ID 는 쿠키로만 전달 (URL 의 ;jsessionid= 노출 방지)
+      cookie:
+        http-only: true
+        same-site: lax
+        # TLS 를 종료하는 프록시 뒤 운영 환경은 SESSION_COOKIE_SECURE=true 로 기동
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+spring:
+  application:
+    name: EgovModulith
+  modulith:
+    detection-strategy: explicitly-annotated # @ApplicationModule 선언 패키지만 모듈로 인식
+  task:
+    execution: # @ApplicationModuleListener 비동기 실행
+      thread-name-prefix: modulith-event-
+      pool:
+        core-size: 4
+        max-size: 16
+        queue-capacity: 500
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: ${JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 10MB
+
+# DataSource : DB_URL 미지정 시 내장 HSQLDB(DATABASE/hsql 스크립트로 기동 시 초기화).
+# MySQL 사용 시 DB_DRIVER=com.mysql.cj.jdbc.Driver, DB_URL=jdbc:mysql://localhost:3306/com?connectionCollation=utf8mb4_unicode_ci 지정
+datasource:
+  driver-class-name: ${DB_DRIVER:}
+  url: ${DB_URL:}
+  username: ${DB_USERNAME:com}
+  password: ${DB_PASSWORD:}
+  hikari:
+    maximum-pool-size: 20
+    connection-timeout: 20000 # ms
+    idle-timeout: 30000 # ms
+    minimum-idle: 5
+    max-lifetime: 1800000 # ms
+
+# Spring Security 방식 권한 인증 (egovframe-boot-starter-security 활성화 조건)
+Globals:
+  Auth: security
+
+org:
+  egovframe:
+    crypto: # egovframe-boot-starter-crypto
+      algorithm: SHA-256
+      # 운영 배포 시 EGOV_CRYPTO_ALGORITHM_KEY, EGOV_CRYPTO_ALGORITHM_KEY_HASH 로 반드시 교체
+      algorithmKey: ${EGOV_CRYPTO_ALGORITHM_KEY:egovframe}
+      algorithmKeyHash: ${EGOV_CRYPTO_ALGORITHM_KEY_HASH:gdyYs/IZqY86VcWhT8emCYfqY1ahw2vtLG+/FzNqtrQ=}
+    # Spring Security : 화면 URL 은 EgovLoginController, 처리 URL(login-process-url, logout-url)은 필터체인이 담당
+    security:
+      login-url: /uat/uia/loginView
+      login-process-url: /uat/uia/actionLogin
+      login-failure-url: /uat/uia/loginFailure
+      logout-url: /uat/uia/logout
+      logout-success-url: /uat/uia/loginView
+      access-denied-url: /uat/uia/accessDenied
+      default-target-url: /
+      always-use-default-target-url: true
+      # 로그인 화면은 username 에 사용자구분(USER_SE)+아이디를 전송한다.
+      # 승인(USER_STTUS=P) 상태가 아닌 계정(승인대기·정지·탈퇴 등)은 비밀번호가 맞아도 로그인할 수 없다.
+      jdbc-users-by-username-query: "SELECT USER_ID, PASSWORD, CASE WHEN USER_STTUS = 'P' THEN 'TRUE' ELSE 'FALSE' END AS ENABLED FROM MSATNUSERINFO WHERE CONCAT(USER_SE, USER_ID) = ?"
+      jdbc-authorities-by-username-query: "SELECT B.USER_ID, A.AUTHOR_CODE AS AUTHORITY FROM MSATNEMPLYRSCRTYESTBS A, MSATNUSERINFO B WHERE A.SCRTY_DTRMN_TRGET_ID = B.ESNTL_ID AND B.USER_ID = ?"
+      # MSATNROLEINFO.ROLE_PTTRN 은 정규식(\A...\Z)으로 저장한다.
+      request-matcher-type: regex
+      # 비밀번호 : BCryptPasswordEncoder (MSATNUSERINFO.PASSWORD 는 $2a$ BCrypt 해시)
+      hash: bcrypt
+      concurrent-max-sessons: 1
+      concurrent-expired-url: /uat/uia/loginView
+      error-if-maximum-exceeded: false
+      sniff: true
+      xframe-options: DENY
+      xss-protection: true
+      csrf: true
+      csrf-access-denied-url: /uat/uia/csrfAccessDenied
+      permit-all-list: "/, /error, /error/**, /uat/uia/**, /css/**, /js/**, /img/**, /fonts/**, /ckeditor5/**, /favicon.ico, /.well-known/**, /actuator/health/**"
+      sql-hierarchical-roles: "SELECT A.CHLDRN_ROLE AS CHILD, A.PARNTS_ROLE AS PARENT FROM MSATNROLES_HIERARCHY A LEFT JOIN MSATNROLES_HIERARCHY B ON (A.CHLDRN_ROLE = B.PARNTS_ROLE)"
+      sql-roles-and-url: "SELECT A.ROLE_PTTRN AS URL, B.AUTHOR_CODE AS AUTHORITY FROM MSATNROLEINFO A, MSATNAUTHORROLERELATE B WHERE A.ROLE_CODE = B.ROLE_CODE AND A.ROLE_TY = 'url' ORDER BY A.ROLE_SORT"
+
+# 헬스체크 : /actuator/health, /actuator/info 만 노출 (상세 정보 미노출, readiness/liveness 프로브 포함)
+management:
+  endpoints:
+    access:
+      default: read-only # 엔드포인트 읽기 전용
+    jmx:
+      exposure:
+        exclude: "*" # JMX 비노출
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+egov:
+  login:
+    lock: true # 로그인 실패 잠금 사용 (로그인정책 IP 제한은 이 값과 무관하게 적용)
+    lockCount: 5 # 잠금 기준 실패 횟수
+    lockMinutes: 30 # 잠금 유지 시간(분), 경과 시 자동 해제 (실패 횟수는 애플리케이션 메모리에 보관)
+  security:
+    metadata:
+      reload: # 롤 변경 이벤트 유실 보정 및 다중 인스턴스 반영용 인가 메타데이터 주기 재적재
+        initial-delay: PT10M
+        interval: PT10M
+  page:
+    size: 10
+    unit: 10
+  textsearch:
+    count: 10
+    page:
+      size: 5
+  vectorsearch:
+    count: 5
+    page:
+      size: 5
+
+logging:
+  level:
+    egovframework: ${EGOV_LOG_LEVEL:debug}
+    org.egovframe.rte: ${EGOV_LOG_LEVEL:debug}
+
+file: # 게시판 첨부파일
+  ck:
+    upload-dir: ${user.home}/upload/ckeditor
+    allowed-extensions: jpg,jpeg,gif,bmp,png
+  board:
+    upload-dir: ${user.home}/upload/board
+    allowed-extensions: jpg,jpeg,gif,bmp,png,pdf
+  max-file-size: 1048576
+
+opensearch:
+  synclog:
+    enabled: true # 게시판 색인 이벤트 발행 여부
+    retry: # 유실/실패 동기화 로그 자동 재처리 (enabled: true 일 때만 동작)
+      interval: PT5M
+      pending-grace: PT10M # 이 시간이 지나도 P 인 로그만 재처리
+      retention: P1D # 등록 후 이 기간이 지난 로그는 수동 재처리(/ext/ops/reprocess)
+  protocol: https
+  url: ${OPENSEARCH_HOST:localhost}
+  port: ${OPENSEARCH_PORT:9200}
+  username: ${OPENSEARCH_USERNAME:admin}
+  password: ${OPENSEARCH_PASSWORD:yourStrongPassword123!} # yourStrongPassword123!
+  keystore:
+    # 트러스트스토어 경로(미설정 시 JVM 기본 TrustStore 사용). MSA 와 같은 OPENSEARCH_TRUSTSTORE_* 를 우선하고 기존 OPENSEARCH_KEYSTORE_* 도 받는다.
+    path: ${OPENSEARCH_TRUSTSTORE_PATH:${OPENSEARCH_KEYSTORE_PATH:}}
+    password: ${OPENSEARCH_TRUSTSTORE_PASSWORD:${OPENSEARCH_KEYSTORE_PASSWORD:changeit}}
+  text:
+    indexname: text-bbs-index
+  vector:
+    indexname: vector-bbs-index
+
+index:
+  batch:
+    size: 1000
+
+app:
+  search-config-path: ${APP_SEARCHCONFIGPATH:} # 임베딩 모델 설정(JSON) 경로(환경변수 APP_SEARCHCONFIGPATH 로 지정, 미설정 시 임베딩 모델 미적재)
+
+springdoc: # 기본 비활성. API 문서가 필요하면 SPRINGDOC_ENABLED=true 로 기동
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
+    tags-sorter: alpha
+    operations-sorter: alpha
+    doc-expansion: none
+  packages-to-scan: egovframework
+  cache:
+    disabled: true

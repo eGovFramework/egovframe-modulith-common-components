@@ -1,0 +1,35 @@
+# egovframe-modulith-common-components 로컬 실행 (Docker Compose, 내장 HSQLDB, 검색 비활성)
+# Dockerfile 이 멀티 스테이지로 JAR 를 직접 빌드하므로 `mvn package` 없이 `docker compose up -d --build` 로 실행합니다.
+# 검색(OpenSearch) 사용 : docker compose -f docker-compose.yml -f docker-compose.opensearch.yml up -d --build
+# 헬스체크는 Dockerfile 의 HEALTHCHECK 를 사용합니다.
+# 접속 URL : http://localhost:9000/
+
+services:
+  egovframe-modulith-common-components:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: egovframe-modulith-common-components:${APP_VERSION:-5.1.0}
+    container_name: egovframe-modulith-common-components
+    ports:
+      - "${APP_PORT:-9000}:9000"
+    environment:
+      # JVM 옵션
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError}
+      # 암호화 키 (org.egovframe.crypto) : 운영 시 반드시 변경 (미지정 시 application.yml 기본값)
+      EGOV_CRYPTO_ALGORITHM_KEY: ${EGOV_CRYPTO_ALGORITHM_KEY:-egovframe}
+      EGOV_CRYPTO_ALGORITHM_KEY_HASH: ${EGOV_CRYPTO_ALGORITHM_KEY_HASH:-gdyYs/IZqY86VcWhT8emCYfqY1ahw2vtLG+/FzNqtrQ=}
+      # TLS 종료 프록시 뒤에서 운영 시 true
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # Swagger UI (/swagger-ui/index.html) : 운영 시 false
+      SPRINGDOC_ENABLED: ${SPRINGDOC_ENABLED:-true}
+      EGOV_LOG_LEVEL: ${EGOV_LOG_LEVEL:-info}
+    volumes:
+      # 게시판·CKEditor 첨부파일 저장 경로
+      - upload-data:/upload
+    # 비동기 이벤트 큐 처리 대기(spring.task.execution.shutdown 30s) 보다 길게
+    stop_grace_period: 45s
+    restart: unless-stopped
+
+volumes:
+  upload-data:

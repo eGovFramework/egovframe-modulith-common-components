@@ -1,0 +1,170 @@
+package egovframework.com.sec.rmt.service.impl;
+
+import com.querydsl.core.BooleanBuilder;
+import com.querydsl.jpa.impl.JPAQuery;
+import com.querydsl.jpa.impl.JPAQueryFactory;
+import egovframework.com.sec.rmt.entity.QRoleInfo;
+import egovframework.com.sec.rmt.entity.RoleInfo;
+import egovframework.com.sec.rmt.repository.EgovRoleInfoRepository;
+import egovframework.com.sec.rmt.service.EgovRoleInfoService;
+import egovframework.com.sec.rmt.service.RoleInfoDTO;
+import egovframework.com.sec.rmt.service.RoleInfoVO;
+import egovframework.com.sec.rmt.util.EgovRoleInfoUtility;
+import egovframework.com.sym.api.CmmnDetailCodeItem;
+import egovframework.com.sym.api.EgovCmmnDetailCodeLookupService;
+import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
+import org.egovframe.rte.fdl.cmmn.exception.FdlException;
+import org.egovframe.rte.fdl.idgnr.EgovIdGnrService;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service("rmtEgovRoleInfoService")
+public class EgovRoleInfoServiceImpl extends EgovAbstractServiceImpl implements EgovRoleInfoService {
+
+    private final EgovRoleInfoRepository repository;
+    private final EgovIdGnrService idgenService;
+    private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final JPAQueryFactory queryFactory;
+    private final EgovCmmnDetailCodeLookupService cmmnDetailCodeLookupService;
+
+    public EgovRoleInfoServiceImpl(
+            EgovRoleInfoRepository repository,
+            @Qualifier("egovRoleIdGnrService") EgovIdGnrService idgenService,
+            JPAQueryFactory queryFactory,
+            EgovCmmnDetailCodeLookupService cmmnDetailCodeLookupService
+    ) {
+        this.repository = repository;
+        this.idgenService = idgenService;
+        this.queryFactory = queryFactory;
+        this.cmmnDetailCodeLookupService = cmmnDetailCodeLookupService;
+    }
+
+    @Override
+    public Page<RoleInfoDTO> list(RoleInfoVO roleInfoVO) {
+        Pageable pageable = PageRequest.of(roleInfoVO.getFirstIndex(), roleInfoVO.getRecordCountPerPage());
+        String searchCondition = roleInfoVO.getSearchCondition();
+        String searchKeyword = roleInfoVO.getSearchKeyword();
+
+        QRoleInfo roleInfo = QRoleInfo.roleInfo;
+
+        Map<String, String> roleTyNames = cmmnDetailCodeLookupService.list("COM029").stream()
+                .collect(Collectors.toMap(CmmnDetailCodeItem::code, CmmnDetailCodeItem::codeNm));
+
+        BooleanBuilder where = new BooleanBuilder();
+        if ("1".equals(searchCondition) && searchKeyword != null && !searchKeyword.isEmpty()) {
+            where.and(roleInfo.roleNm.contains(searchKeyword));
+        }
+
+        JPAQuery<RoleInfo> query = queryFactory
+                .select(roleInfo)
+                .from(roleInfo)
+                .where(where)
+                .orderBy(roleInfo.roleCode.asc());
+
+        List<RoleInfo> results = query
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
+
+        long total = Optional.ofNullable(
+                queryFactory
+                        .select(roleInfo.count())
+                        .from(roleInfo)
+                        .where(where)
+                        .fetchOne()
+        ).orElse(0L);
+
+        List<RoleInfoDTO> content = results.stream().map(r -> {
+            String codeNm = roleTyNames.getOrDefault(r.getRoleTy(), "");
+
+            return new RoleInfoDTO(
+                    Objects.requireNonNull(r).getRoleCode(),
+                    r.getRoleNm(),
+                    r.getRolePttrn(),
+                    r.getRoleDc(),
+                    r.getRoleTy(),
+                    codeNm,
+                    r.getRoleSort(),
+                    r.getRoleCreatDe()
+            );
+        }).collect(Collectors.toList());
+
+        return new PageImpl<>(content, pageable, total);
+    }
+
+    @Override
+    public RoleInfoVO detail(RoleInfoVO roleInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
+        String roleCode = roleInfoVO.getRoleCode();
+        return repository.findById(roleCode).map(EgovRoleInfoUtility::roleEntityToVO).orElse(null);
+    }
+
+    @Transactional
+    @Override
+    public RoleInfoVO insert(RoleInfoVO roleInfoVO) {
+        try {
+            String roleTy = roleInfoVO.getRoleTy();
+            String prefix = "method".equals(roleTy) ? "mtd-" : "pointcut".equals(roleTy) ? "pct-" : "web-";
+            // 채번 테이블(ROLE_ID)이 기존 데이터보다 뒤처져도 기존 롤을 덮어쓰지 않도록 사용 중인 코드는 건너뛴다
+            String roleCode;
+            do {
+                roleCode = prefix.concat(idgenService.getNextStringId());
+            } while (repository.existsById(roleCode));
+            roleInfoVO.setRoleCode(roleCode);
+            roleInfoVO.setRoleCreatDe(LocalDateTime.now().format(formatter));
+
+            RoleInfo roleInfo = EgovRoleInfoUtility.roleVOToEntity(roleInfoVO);
+            return EgovRoleInfoUtility.roleEntityToVO(repository.save(roleInfo));
+        } catch (FdlException ex) {
+            leaveaTrace("fail.common.insert");
+            return null;
+        }
+    }
+
+    @Transactional
+    @Override
+    public RoleInfoVO update(RoleInfoVO roleInfoVO) {
+        RoleInfo roleInfo = EgovRoleInfoUtility.roleVOToEntity(roleInfoVO);
+        return repository.findById(roleInfo.getRoleCode())
+                .map(result -> {
+                    result.setRoleNm(roleInfo.getRoleNm());
+                    result.setRolePttrn(roleInfo.getRolePttrn());
+                    result.setRoleDc(roleInfo.getRoleDc());
+                    result.setRoleTy(roleInfo.getRoleTy());
+                    result.setRoleSort(roleInfo.getRoleSort());
+                    result.setRoleCreatDe(LocalDateTime.now().format(formatter));
+                    return repository.save(result);
+                })
+                .map(EgovRoleInfoUtility::roleEntityToVO).orElse(null);
+    }
+
+    @Transactional
+    @Override
+    public void delete(RoleInfoVO roleInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
+        String roleCode = roleInfoVO.getRoleCode();
+        repository.deleteById(roleCode);
+    }
+
+    private void requireAuthenticated(Map<String, String> userInfo) {
+        if (userInfo == null || ObjectUtils.isEmpty(userInfo.get("uniqId"))) {
+            throw new IllegalStateException("인증 정보가 없습니다.");
+        }
+        // 권한 마스터 데이터는 인증된 사용자만 접근
+    }
+
+}
