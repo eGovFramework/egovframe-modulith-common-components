@@ -7,9 +7,11 @@ import egovframework.com.uss.olp.qim.web.EgovQustnrItemController;
 import egovframework.com.uss.olp.qqm.service.QustnrQesitmVO;
 import egovframework.com.uss.olp.qqm.web.EgovQustnrQesitmController;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,6 +25,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,9 +78,18 @@ class QustnrStartedLockTests {
                 userId, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
     }
 
+    /**
+     * 메시지 단언이 실행 환경(JVM 기본 로케일)에 따라 달라지지 않도록 한국어로 고정한다.
+     */
+    @BeforeEach
+    void useKoreanLocale() {
+        LocaleContextHolder.setLocale(Locale.KOREAN);
+    }
+
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+        LocaleContextHolder.resetLocaleContext();
     }
 
     @Test

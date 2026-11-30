@@ -9,7 +9,6 @@
 [![Maven](https://img.shields.io/badge/Maven-C71A36?logo=apache-maven&logoColor=white)](https://maven.apache.org/)
 ![workflow](https://github.com/eGovFramework/egovframe-modulith-common-components/actions/workflows/maven.yml/badge.svg)
 
-
 - [1. 서비스 설명](#1-서비스-설명)
 - [2. 아키텍처](#2-아키텍처)
 - [3. 인증·인가 / 권한 / 소유권](#3-인증인가--권한--소유권)
