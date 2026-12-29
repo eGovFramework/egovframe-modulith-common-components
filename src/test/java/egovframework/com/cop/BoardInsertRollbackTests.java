@@ -3,7 +3,8 @@ package egovframework.com.cop;
 import egovframework.com.cop.brd.service.BbsVO;
 import egovframework.com.cop.brd.service.EgovBoardService;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,14 +29,15 @@ class BoardInsertRollbackTests {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
-    @Test
-    void rollingBackAcrossIdBlocksRemovesPostsAndPendingLogs() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {10, 11})
+    void rollingBackAcrossIdBlocksRemovesPostsAndPendingLogs(int postCount) throws Exception {
         int posts = countPosts();
         int logs = countLogs();
         Map<String, String> user = Map.of("uniqId", "USRCNFRM_99999999999", "userName", "웹마스터");
 
-        // 블록 크기(10)를 넘어 다음 ID를 예약하기 전에 앞선 게시글과 연계 로그를 DB에 반영한다.
-        for (int i = 0; i < 11; i++) {
+        // 블록 크기(10)만큼 저장하거나 그보다 한 건 더 저장해도 선행 쓰기는 롤백돼야 한다.
+        for (int i = 0; i < postCount; i++) {
             BbsVO post = new BbsVO();
             post.setBbsId("BBSMSTR_000000000001DEFAULTBBS");
             post.setNttSj("롤백 검증 " + i);
@@ -43,8 +45,8 @@ class BoardInsertRollbackTests {
             boardService.insert(post, List.of(), user);
             entityManager.flush();
         }
-        assertThat(countPosts()).isEqualTo(posts + 11);
-        assertThat(countLogs()).isEqualTo(logs + 11);
+        assertThat(countPosts()).isEqualTo(posts + postCount);
+        assertThat(countLogs()).isEqualTo(logs + postCount);
 
         TestTransaction.end();
 
