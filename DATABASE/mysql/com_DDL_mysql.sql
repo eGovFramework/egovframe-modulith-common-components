@@ -1,4 +1,6 @@
--- 아래순서로 테이블생성 및 주석 입력
+-- UTF-8로 작성된 테이블·컬럼 주석을 클라이언트 기본 문자셋과 무관하게 읽는다.
+SET @egov_saved_client = @@character_set_client, @egov_saved_collation = @@collation_connection;
+SET character_set_client = utf8mb4, character_set_connection = utf8mb4;
 
 -- 기존 테이블 삭제
 DROP TABLE IF EXISTS COMTNQUSTNRRSPNSRESULT;
@@ -516,3 +518,6 @@ CREATE TABLE COMTNQUSTNRRSPNSRESULT
     CONSTRAINT COMTNQUSTNRRSPNSRESULT_FK1 FOREIGN KEY (QESTNR_ID, QUSTNR_QESITM_ID, QUSTNR_TMPLAT_ID) REFERENCES COMTNQUSTNRQESITM (QESTNR_ID, QUSTNR_QESITM_ID, QUSTNR_TMPLAT_ID)
 ) COMMENT='설문응답결과' DEFAULT CHARSET=utf8mb4;
 CREATE INDEX COMTNQUSTNRRSPNSRESULT_i01 ON COMTNQUSTNRRSPNSRESULT (QESTNR_ID, QUSTNR_QESITM_ID, QUSTNR_TMPLAT_ID);
+
+-- collation_connection을 복원하면 character_set_connection도 함께 복원된다.
+SET character_set_client = @egov_saved_client, collation_connection = @egov_saved_collation;
