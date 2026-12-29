@@ -2,6 +2,7 @@ package egovframework.com.ext;
 
 import org.egovframe.rte.fdl.idgnr.impl.EgovTableIdGnrServiceImpl;
 import org.egovframe.rte.fdl.idgnr.impl.strategy.EgovIdGnrStrategyImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,7 +24,7 @@ public class EgovSearchIdGeneration {
     }
 
     @Bean(name = "egovBbsSyncLogIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovBbsSyncLogIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovBbsSyncLogIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(bbsSyncLogStrategy());

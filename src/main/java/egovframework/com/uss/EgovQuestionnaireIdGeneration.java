@@ -2,6 +2,7 @@ package egovframework.com.uss;
 
 import org.egovframe.rte.fdl.idgnr.impl.EgovTableIdGnrServiceImpl;
 import org.egovframe.rte.fdl.idgnr.impl.strategy.EgovIdGnrStrategyImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,7 +21,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "egovQustnrItemManageIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovQustnrItemManageIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovQustnrItemManageIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrItemManageInfotrategy());
@@ -40,7 +42,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "egovQustnrManageIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovQustnrManageIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovQustnrManageIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrManageInfotrategy());
@@ -60,7 +63,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "egovQustnrQestnManageIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovQustnrQestnManageIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovQustnrQestnManageIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrQestnManageInfotrategy());
@@ -80,7 +84,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "qustnrRespondInfoIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl qustnrRespondInfoIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl qustnrRespondInfoIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrRespondInfotrategy());
@@ -100,7 +105,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "qustnrRespondManageIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl qustnrRespondManageIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl qustnrRespondManageIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrRespondManageInfotrategy());
@@ -120,7 +126,8 @@ public class EgovQuestionnaireIdGeneration {
     }
 
     @Bean(name = "egovQustnrTmplatManageIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovQustnrTmplatManageIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovQustnrTmplatManageIdGnrService(
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(qustnrTmplatManageInfotrategy());

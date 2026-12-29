@@ -21,7 +21,7 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovBBSMstrIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovBBSMstrIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovBBSMstrIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(bbsMstrStrategy());
@@ -41,7 +41,7 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovBlogIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovBlogIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovBlogIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(blogIdStrategy());
@@ -61,7 +61,7 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovCmmntyIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovCmmntyIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovCmmntyIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(cmmntyStrategy());
@@ -79,7 +79,7 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovBoardIdGnrService")
-    public EgovTableIdGnrServiceImpl egovNttIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovNttIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl idGnrService = new EgovTableIdGnrServiceImpl();
         idGnrService.setDataSource(dataSource);
         idGnrService.setStrategy(nttIdStrategy());
@@ -99,7 +99,7 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovFileIdGnrService")
-    public EgovTableIdGnrServiceImpl egovFileIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovFileIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrService = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrService.setDataSource(dataSource);
         egovTableIdGnrService.setStrategy(fileStrategy());
@@ -117,7 +117,9 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovAnswerNoGnrService")
-    public EgovTableIdGnrServiceImpl egovAnswerNoGnrService(@Qualifier("answerNoStrategy") EgovIdGnrStrategyImpl answerNoStrategy, DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovAnswerNoGnrService(
+            @Qualifier("answerNoStrategy") EgovIdGnrStrategyImpl answerNoStrategy,
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(answerNoStrategy);
@@ -135,7 +137,9 @@ public class EgovBoardIdGeneration {
     }
 
     @Bean(name = "egovStsfdgNoGnrService")
-    public EgovTableIdGnrServiceImpl egovStsfdgNoGnrService(@Qualifier("stsfdgNoStrategy") EgovIdGnrStrategyImpl stsfdgNoStrategy, DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovStsfdgNoGnrService(
+            @Qualifier("stsfdgNoStrategy") EgovIdGnrStrategyImpl stsfdgNoStrategy,
+            @Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(stsfdgNoStrategy);

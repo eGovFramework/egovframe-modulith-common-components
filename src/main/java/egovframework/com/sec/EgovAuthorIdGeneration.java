@@ -2,6 +2,7 @@ package egovframework.com.sec;
 
 import org.egovframe.rte.fdl.idgnr.impl.EgovTableIdGnrServiceImpl;
 import org.egovframe.rte.fdl.idgnr.impl.strategy.EgovIdGnrStrategyImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,7 +21,7 @@ public class EgovAuthorIdGeneration {
     }
 
     @Bean(name = "egovIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(groupIdStrategy());
@@ -40,7 +41,7 @@ public class EgovAuthorIdGeneration {
     }
 
     @Bean(name = "egovRoleIdGnrService", destroyMethod = "destroy")
-    public EgovTableIdGnrServiceImpl egovRoleIdGnrService(DataSource dataSource) {
+    public EgovTableIdGnrServiceImpl egovRoleIdGnrService(@Qualifier("idGenerationDataSource") DataSource dataSource) {
         EgovTableIdGnrServiceImpl egovTableIdGnrServiceImpl = new EgovTableIdGnrServiceImpl();
         egovTableIdGnrServiceImpl.setDataSource(dataSource);
         egovTableIdGnrServiceImpl.setStrategy(roleIdStrategy());

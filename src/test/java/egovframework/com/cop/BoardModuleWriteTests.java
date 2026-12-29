@@ -5,6 +5,8 @@ import egovframework.com.cop.brd.service.BbsVO;
 import egovframework.com.cop.brd.service.EgovBoardService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,14 +71,15 @@ class BoardModuleWriteTests {
                 .containsEntry("STSFDG_AT", "N");
     }
 
-    @Test
-    void boardInsertRecordsPendingSyncLogInSearchModule() throws Exception {
-        jdbcTemplate.update("INSERT INTO COMTNBBSMASTER (BBS_ID, BBS_NM, BBS_TY_CODE, FILE_ATCH_POSBL_AT, "
-                + "ATCH_POSBL_FILE_NUMBER, USE_AT, FRST_REGISTER_ID, FRST_REGIST_PNTTM) "
-                + "VALUES ('BBSMSTR_000000000099', '테스트 게시판', 'BBST01', 'N', 0, 'Y', 'USRCNFRM_99999999999', CURRENT_TIMESTAMP)");
-
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "BBSMSTR_000000000001DEFAULTBBS",
+            "BBSMSTR_000000000002DEFAULTBLG",
+            "BBSMSTR_000000000003DEFAULTCMY"
+    })
+    void boardInsertRecordsPendingSyncLogInSearchModule(String bbsId) throws Exception {
         BbsVO vo = new BbsVO();
-        vo.setBbsId("BBSMSTR_000000000099");
+        vo.setBbsId(bbsId);
         vo.setNttSj("검색 연계 게시글");
         vo.setNttCn("<p>본문</p>");
 
@@ -85,7 +88,7 @@ class BoardModuleWriteTests {
 
         assertThat(jdbcTemplate.queryForMap(
                 "SELECT TRIM(BBS_ID) AS BBS_ID, SYNC_STTUS_CODE FROM COMTNBBSSYNCLOG WHERE NTT_ID = ?", result.getNttId()))
-                .containsEntry("BBS_ID", "BBSMSTR_000000000099")
+                .containsEntry("BBS_ID", bbsId)
                 .containsEntry("SYNC_STTUS_CODE", "P");
     }
 
