@@ -1,4 +1,6 @@
--- 아래순서로 기초데이터 입력
+-- UTF-8로 작성된 기초데이터를 클라이언트 기본 문자셋과 무관하게 읽는다.
+SET @egov_saved_client = @@character_set_client, @egov_saved_collation = @@collation_connection;
+SET character_set_client = utf8mb4, character_set_connection = utf8mb4;
 
 -- ID Generation
 INSERT INTO COMTECOPSEQ (TABLE_NAME, NEXT_ID)
@@ -1953,3 +1955,6 @@ VALUES ('QRSPNS_0000000000019', 'QMANAGE_000000000001', 'QQESTN_0000000000003', 
         '소서노', '',
         TIMESTAMP '2026-05-30 08:29:05', 'USRCNFRM_99999999999', TIMESTAMP '2026-05-30 08:29:05',
         'USRCNFRM_99999999999');
+
+-- collation_connection을 복원하면 character_set_connection도 함께 복원된다.
+SET character_set_client = @egov_saved_client, collation_connection = @egov_saved_collation;
