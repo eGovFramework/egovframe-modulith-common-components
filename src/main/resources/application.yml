@@ -29,6 +29,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+      naming:
+        # 대소문자를 구분하는 MySQL에서도 공식 DDL과 같은 @Table 이름을 사용한다.
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     open-in-view: false
     show-sql: ${JPA_SHOW_SQL:false}
     properties:
