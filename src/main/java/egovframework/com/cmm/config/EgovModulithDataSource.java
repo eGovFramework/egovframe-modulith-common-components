@@ -2,10 +2,12 @@ package egovframework.com.cmm.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 
@@ -52,6 +54,21 @@ public class EgovModulithDataSource {
                     .addScript("classpath:/db/hsql/com_DML_hsql.sql")
                     .build();
         }
+        return createPool(maximumPoolSize, minimumIdle);
+    }
+
+    // 채번기의 JDBC 트랜잭션이 JPA에 바인딩된 업무 연결을 커밋하지 않도록 리소스 키를 분리한다.
+    @Bean(defaultCandidate = false)
+    public DataSource idGenerationDataSource(@Qualifier("dataSource") DataSource businessDataSource) {
+        if (StringUtils.isBlank(url)) {
+            // 동일한 내장 DB에서 새 연결을 얻되 DDL·DML은 다시 실행하지 않는다.
+            return new DelegatingDataSource(businessDataSource);
+        }
+        // 업무 풀이 소진돼도 ID 블록을 예약할 수 있도록 모든 채번기가 전용 풀 하나를 공유한다.
+        return createPool(1, 0);
+    }
+
+    private HikariDataSource createPool(int maximumPoolSize, int minimumIdle) {
         HikariDataSource dataSource = new HikariDataSource();
         if (StringUtils.isNotBlank(driverClassName)) {
             dataSource.setDriverClassName(driverClassName);

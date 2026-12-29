@@ -55,6 +55,7 @@ java -jar target/*.jar
 
 - 기본 포트는 `9000` 이다. 내장 HSQLDB 는 기동할 때마다 `DATABASE/hsql` 스크립트로 초기화된다.
 - 외부 DB 를 쓰려면 `DB_DRIVER`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 를 지정한다 (예: `DB_DRIVER=com.mysql.cj.jdbc.Driver`, `DB_URL=jdbc:mysql://localhost:3306/com?connectionCollation=utf8mb4_unicode_ci`). 이 경우 스크립트를 자동 실행하지 않으므로 `DATABASE/{db}` 의 DDL·DML 을 미리 적재한다. `DB_URL` 을 지정하지 않으면 내장 HSQLDB 를 쓴다.
+- 외부 DB 연결 한도는 인스턴스마다 업무 풀(`datasource.hikari.maximum-pool-size`) 외에 ID 블록 예약용 연결 1개를 추가로 고려한다. 업무가 롤백돼도 예약한 번호는 되돌리지 않으므로 ID에 공백이 생길 수 있다.
 - SQL 로그(`JPA_SHOW_SQL`)와 Swagger UI(`SPRINGDOC_ENABLED`)는 기본 비활성이며, 필요하면 `true` 로 지정한다.
 - 검색 모듈을 사용하려면 `opensearch.*` 설정과 `app.search-config-path`(임베딩 설정 JSON 파일 경로)를 환경에 맞게 지정한다. `application.yml` 의 `opensearch.synclog.enabled` 기본값은 `true` 이고, 컨테이너 이미지는 `OPENSEARCH_SYNCLOG_ENABLED=false`, `APP_SEARCHCONFIGPATH=""` 로 검색을 비활성화한다 ([k8s/README.md](k8s/README.md) 참고).
 - `application.yml` 의 `app.search-config-path`, `opensearch.keystore.path` 기본값은 로컬 개발 경로이므로 실행 환경에 맞게 변경하거나 환경변수(`APP_SEARCHCONFIGPATH`, `OPENSEARCH_TRUSTSTORE_PATH` 또는 기존 `OPENSEARCH_KEYSTORE_PATH`)로 덮어쓴다. OpenSearch 주소는 `OPENSEARCH_HOST`, `OPENSEARCH_PORT` 로 지정한다.
