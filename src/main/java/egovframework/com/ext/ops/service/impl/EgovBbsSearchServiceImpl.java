@@ -87,6 +87,14 @@ public class EgovBbsSearchServiceImpl extends EgovAbstractServiceImpl implements
             throw new BbsSearchException(e);
         }
 
+        // OpenSearch는 일부 샤드가 실패하거나 시간이 초과돼도 검색 결과를 반환할 수 있다.
+        int failedShards = searchResponse.shards().failed().intValue();
+        if (searchResponse.timedOut() || failedShards > 0) {
+            log.warn("OpenSearch 검색 미완료: index={}, timedOut={}, failedShards={}",
+                    indexName, searchResponse.timedOut(), failedShards);
+            throw new BbsSearchException();
+        }
+
         List<T> searchResults = processSearchResults(searchResponse);
         return createPagedResult(searchResults, pageIndex, pageSize, searchCount, searchResponse.hits().total().value());
     }

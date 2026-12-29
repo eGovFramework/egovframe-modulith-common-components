@@ -40,8 +40,8 @@
                                     <li><span th:text="#{ScomExtOps.comQaOpsInfoVO.search.searchWord}">'</span><span
                                             class="keyword"
                                             th:text="${'`'+BoardVO.searchWrd+'`'}"></span></li>
-                                    <li><span th:text="#{ScomExtOps.comQaOpsInfoVO.search.searchCount}"></span><span
-                                            class="count">0</span><span
+                                    <li id="search-count" hidden><span th:text="#{ScomExtOps.comQaOpsInfoVO.search.searchCount}"></span><span
+                                            class="count"></span><span
                                             th:text="#{ScomExtOps.comQaOpsInfoVO.search.searchCountText}"></span></li>
                                 </ul>
                                 <button class="krds-btn medium" onclick="searchHome()"
@@ -259,7 +259,7 @@
                                 const paginationContainer = document.querySelector(".krds-pagination.w-page");
                                 const noResult = document.querySelector(".no-result");
                                 const responseError = document.querySelector(".response-error");
-                                const countElement = document.querySelector(".search_info li .count");
+                                const countItem = document.getElementById("search-count");
 
                                 // 이전 호출의 잔상 제거: 결과/페이지네이션/메시지/카운트를 모두 초기화
                                 loading.style.display = "block";
@@ -267,7 +267,7 @@
                                 paginationContainer.replaceChildren();
                                 noResult.style.display = "none";
                                 responseError.style.display = "none";
-                                if (countElement) countElement.textContent = "0";
+                                countItem.hidden = true;
 
                                 $.ajax({
                                     url: "/ext/ops/vectorSearchResult",
@@ -275,11 +275,11 @@
                                     data: $("#listForm").serialize()
                                 }).done(function (result) {
                                     const resultList = result.bbsVectorSearchList || [];
+                                    countItem.querySelector(".count").textContent = String(resultList.length);
+                                    countItem.hidden = false;
 
                                     if (resultList.length > 0) {
                                         const accuracyLabel = '[(#{comExtOps.comQaOpsInfoVO.accuracy})]';
-
-                                        if (countElement) countElement.textContent = String(resultList.length);
 
                                         const fragment = document.createDocumentFragment();
                                         resultList.forEach(function (item) {

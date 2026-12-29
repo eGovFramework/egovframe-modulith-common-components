@@ -11,11 +11,14 @@ import egovframework.com.ext.ops.service.impl.EgovBbsSearchServiceImpl;
 import egovframework.com.ext.ops.web.EgovBbsSearchController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.ErrorResponse;
 import org.opensearch.client.opensearch._types.OpenSearchException;
 import org.opensearch.client.opensearch.core.SearchRequest;
 import org.opensearch.client.opensearch.core.SearchResponse;
+import org.opensearch.client.opensearch.core.search.Hit;
 import org.opensearch.client.opensearch.core.search.TotalHitsRelation;
 import org.springframework.context.MessageSource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -81,22 +84,63 @@ class SearchResultTests {
         expectSearchFailure("/ext/ops/vectorSearchResult");
     }
 
+    @Test
+    void missingIndexReturnsLocalizedServiceUnavailable() throws Exception {
+        ErrorResponse error = ErrorResponse.of(r -> r.status(404)
+                .error(e -> e.type("index_not_found_exception").reason("internal-host index missing")));
+        when(client.search(any(SearchRequest.class), eq(BoardVO.class)))
+                .thenThrow(new OpenSearchException(error));
+
+        mockMvc.perform(post("/ext/ops/textSearchResult").param("searchCnd", "1")
+                        .param("searchWrd", "test").locale(Locale.ENGLISH))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("An error occurred during the search."))
+                .andExpect(content().string(not(containsString("internal-host"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, 0", "false, 1"})
+    void incompleteSearchIsRejectedAndNextRequestRecovers(boolean timedOut, int failed) throws Exception {
+        BoardVO text = new BoardVO();
+        text.setNttSj("test title");
+        BoardVectorVO vector = new BoardVectorVO();
+        vector.setNttSj("test title");
+        checkRecovery("/ext/ops/textSearchResult", "bbsTextSearchList", BoardVO.class, text, timedOut, failed);
+        checkRecovery("/ext/ops/vectorSearchResult", "bbsVectorSearchList", BoardVectorVO.class, vector, timedOut, failed);
+    }
+
+    private <T> void checkRecovery(String path, String listKey, Class<T> type, T source,
+                                   boolean timedOut, int failed) throws Exception {
+        Hit<T> hit = Hit.<T>of(h -> h.index("board").id("1").score(1.0).source(source));
+        when(client.search(any(SearchRequest.class), eq(type)))
+                .thenReturn(response(timedOut, failed, timedOut ? List.of() : List.of(hit)))
+                .thenReturn(response(false, 0, List.of(hit)));
+
+        expectSearchFailure(path);
+        mockMvc.perform(post(path).param("searchWrd", "test").param("searchCnd", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$." + listKey + "[0].nttSj").value("test title"))
+                .andExpect(jsonPath("$." + listKey + "[0].score").value(1.0))
+                .andExpect(jsonPath("$.pagination").isString());
+    }
+
     private void expectSearchFailure(String path) throws Exception {
-        mockMvc.perform(post(path).param("searchWrd", "test").locale(Locale.KOREAN))
+        mockMvc.perform(post(path).param("searchWrd", "test").param("searchCnd", "1").locale(Locale.KOREAN))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value("error"))
                 .andExpect(jsonPath("$.message").value("검색 중 오류가 발생하였습니다."))
                 .andExpect(jsonPath("$.bbsTextSearchList").doesNotExist())
                 .andExpect(jsonPath("$.bbsVectorSearchList").doesNotExist())
+                .andExpect(jsonPath("$.pagination").doesNotExist())
                 .andExpect(content().string(not(containsString("internal-host"))));
     }
 
     @Test
     void noHitsReturnsSuccessfulEmptyPages() throws Exception {
-        when(client.search(any(SearchRequest.class), eq(BoardVO.class))).thenReturn(emptyResponse());
-        when(client.search(any(SearchRequest.class), eq(BoardVectorVO.class))).thenReturn(emptyResponse());
+        when(client.search(any(SearchRequest.class), eq(BoardVO.class))).thenReturn(response(false, 0, List.of()));
+        when(client.search(any(SearchRequest.class), eq(BoardVectorVO.class))).thenReturn(response(false, 0, List.of()));
 
-        mockMvc.perform(post("/ext/ops/textSearchResult").param("searchWrd", "test"))
+        mockMvc.perform(post("/ext/ops/textSearchResult").param("searchWrd", "test").param("searchCnd", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bbsTextSearchList").isArray())
                 .andExpect(jsonPath("$.bbsTextSearchList").isEmpty())
@@ -108,10 +152,10 @@ class SearchResultTests {
                 .andExpect(jsonPath("$.pagination").isString());
     }
 
-    private static <T> SearchResponse<T> emptyResponse() {
-        return new SearchResponse.Builder<T>().took(1).timedOut(false)
-                .shards(s -> s.total(1).successful(1).failed(0))
-                .hits(h -> h.hits(List.of()).total(t -> t.value(0).relation(TotalHitsRelation.Eq)))
+    private static <T> SearchResponse<T> response(boolean timedOut, int failed, List<Hit<T>> hits) {
+        return new SearchResponse.Builder<T>().took(1).timedOut(timedOut)
+                .shards(s -> s.total(2).successful(2 - failed).failed(failed))
+                .hits(h -> h.hits(hits).total(t -> t.value(hits.size()).relation(TotalHitsRelation.Eq)))
                 .build();
     }
 
