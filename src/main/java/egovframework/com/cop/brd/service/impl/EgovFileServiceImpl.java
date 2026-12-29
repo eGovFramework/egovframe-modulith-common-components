@@ -17,6 +17,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -100,19 +101,17 @@ public class EgovFileServiceImpl extends EgovAbstractServiceImpl implements Egov
     @Transactional
     @Override
     public String insertFiles(List<FileVO> fileList) throws FdlException {
-        String attachFileId = idGnrService.getNextStringId();
+        String attachFileId = null;
         for (int i = 0; i < fileList.size(); i++) {
-            if (fileList.get(i).getAtchFileId() != null) {
-                // 추가등록
-                attachFileId = fileList.get(i).getAtchFileId();
-                fileList.get(i).setAtchFileId(attachFileId);
-                fileList.get(i).setFileSn(String.valueOf(i));
-            } else {
-                // 신규등록
-                fileList.get(i).setAtchFileId(attachFileId);
-                fileList.get(i).setFileSn(String.valueOf(i));
+            FileVO file = fileList.get(i);
+            if (StringUtils.hasText(file.getAtchFileId())) {
+                attachFileId = file.getAtchFileId();
+            } else if (attachFileId == null) {
+                attachFileId = idGnrService.getNextStringId();
             }
-            attachFileId = insertFileInf(fileList.get(i));
+            file.setAtchFileId(attachFileId);
+            file.setFileSn(String.valueOf(i));
+            insertFileInf(file);
         }
         return attachFileId;
     }
