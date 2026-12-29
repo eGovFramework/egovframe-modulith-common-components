@@ -33,7 +33,7 @@ public class EgovCmmnDetailCodeManageServiceImpl extends EgovAbstractServiceImpl
     public Page<CmmnDetailCodeVO> list(CmmnDetailCodeVO cmmnDetailCodeVO) {
         // 같은 코드ID 안에서는 코드 순서로 고정 (PK 순서)
         Sort sort = Sort.by("cmmnDetailCodeId.codeId", "cmmnDetailCodeId.code").ascending();
-        Pageable pageable = PageRequest.of(cmmnDetailCodeVO.getFirstIndex(), cmmnDetailCodeVO.getPageSize(), sort);
+        Pageable pageable = PageRequest.of(cmmnDetailCodeVO.getFirstIndex(), cmmnDetailCodeVO.getRecordCountPerPage(), sort);
 
         List<String> codeIdsInUse = cmmnCodeQueryApi.findCodeIdsInUse();
         Specification<CmmnDetailCode> spec = (root, query, criteriaBuilder) -> null;

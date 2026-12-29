@@ -64,7 +64,7 @@ public class EgovQustnrRspnsResultServiceImpl extends EgovAbstractServiceImpl im
      */
     @Override
     public Page<QustnrRspnsResultDTO> list(QustnrRspnsResultVO qustnrRspnsResultVO) {
-        Pageable pageable = PageRequest.of(qustnrRspnsResultVO.getFirstIndex(), qustnrRspnsResultVO.getPageSize());
+        Pageable pageable = PageRequest.of(qustnrRspnsResultVO.getFirstIndex(), qustnrRspnsResultVO.getRecordCountPerPage());
         return qestnrInfoQueryApi.search(qustnrRspnsResultVO.getSearchCondition(), qustnrRspnsResultVO.getSearchKeyword(),
                         pageable, QestnrInfoSort.QESTNR_ID_DESC)
                 .map(qe -> new QustnrRspnsResultDTO(qe.qustnrTmplatId(), qe.qestnrId(), qe.qustnrSj(), qe.qustnrPurps(),

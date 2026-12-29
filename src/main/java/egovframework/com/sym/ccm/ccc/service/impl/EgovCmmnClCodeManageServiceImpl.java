@@ -28,7 +28,7 @@ public class EgovCmmnClCodeManageServiceImpl extends EgovAbstractServiceImpl imp
     @Override
     public Page<CmmnClCodeVO> list(CmmnClCodeVO cmmnClCodeVO) {
         Sort sort = Sort.by("clCode").ascending();
-        Pageable pageable = PageRequest.of(cmmnClCodeVO.getFirstIndex(), cmmnClCodeVO.getPageSize(), sort);
+        Pageable pageable = PageRequest.of(cmmnClCodeVO.getFirstIndex(), cmmnClCodeVO.getRecordCountPerPage(), sort);
 
         Specification<CmmnClCode> spec = (root, query, criteriaBuilder) -> null;
         if (!ObjectUtils.isEmpty(cmmnClCodeVO.getSearchKeyword()) && "1".equals(cmmnClCodeVO.getSearchCondition())) {

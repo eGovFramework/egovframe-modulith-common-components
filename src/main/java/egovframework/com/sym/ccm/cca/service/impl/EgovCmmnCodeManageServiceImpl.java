@@ -32,7 +32,7 @@ public class EgovCmmnCodeManageServiceImpl extends EgovAbstractServiceImpl imple
     @Override
     public Page<CmmnCodeVO> list(CmmnCodeVO cmmnCodeVO) {
         Sort sort = Sort.by("codeId").ascending();
-        Pageable pageable = PageRequest.of(cmmnCodeVO.getFirstIndex(), cmmnCodeVO.getPageSize(), sort);
+        Pageable pageable = PageRequest.of(cmmnCodeVO.getFirstIndex(), cmmnCodeVO.getRecordCountPerPage(), sort);
 
         Specification<CmmnCode> spec = (root, query, criteriaBuilder) -> null;
         if (!ObjectUtils.isEmpty(cmmnCodeVO.getSearchKeyword()) && "1".equals(cmmnCodeVO.getSearchCondition())) {
