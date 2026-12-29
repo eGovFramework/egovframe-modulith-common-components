@@ -6,6 +6,7 @@ import dev.langchain4j.model.embedding.onnx.OnnxEmbeddingModel;
 import dev.langchain4j.model.embedding.onnx.PoolingMode;
 import egovframework.com.ext.ConfigUtils;
 import egovframework.com.ext.EgovSearchConfig;
+import egovframework.com.ext.ops.service.BbsSearchException;
 import egovframework.com.ext.ops.service.BoardVO;
 import egovframework.com.ext.ops.service.BoardVectorVO;
 import egovframework.com.ext.ops.service.EgovBbsSearchService;
@@ -71,26 +72,31 @@ public class EgovBbsSearchServiceImpl extends EgovAbstractServiceImpl implements
 
     private <T> Page<T> executeSearch(String indexName, int searchCount, int pageSize,
                                       int pageIndex, SearchRequest.Builder builder, Class<T> responseType) {
+        SearchRequest request = builder.index(indexName)
+                .trackScores(true)
+                .from(0)
+                .size(searchCount)
+                .sort(s -> s.score(f -> f.order(SortOrder.Desc)))
+                .build();
+
+        SearchResponse<T> searchResponse;
         try {
-            // 기본 검색 설정
-            builder.index(indexName)
-                    .trackScores(true)
-                    .from(0)
-                    .size(searchCount)
-                    .sort(s -> s.score(f -> f.order(SortOrder.Desc)));
-
-            SearchResponse<T> searchResponse = client.search(builder.build(), responseType);
-
-            // 검색 결과 처리 (유사도 점수 추가)
-            List<T> searchResults = processSearchResults(searchResponse);
-
-            // 페이징 처리
-            return createPagedResult(searchResults, pageIndex, pageSize, searchCount, searchResponse.hits().total().value());
-
+            searchResponse = client.search(request, responseType);
         } catch (IOException | OpenSearchException e) {
-            log.error("Error occurred during search process : {}", e.getMessage());
-            return null;
+            log.error("OpenSearch 검색 실패: index={}", indexName, e);
+            throw new BbsSearchException(e);
         }
+
+        // OpenSearch는 일부 샤드가 실패하거나 시간이 초과돼도 검색 결과를 반환할 수 있다.
+        int failedShards = searchResponse.shards().failed().intValue();
+        if (searchResponse.timedOut() || failedShards > 0) {
+            log.warn("OpenSearch 검색 미완료: index={}, timedOut={}, failedShards={}",
+                    indexName, searchResponse.timedOut(), failedShards);
+            throw new BbsSearchException();
+        }
+
+        List<T> searchResults = processSearchResults(searchResponse);
+        return createPagedResult(searchResults, pageIndex, pageSize, searchCount, searchResponse.hits().total().value());
     }
 
     private <T> List<T> processSearchResults(SearchResponse<T> searchResponse) {

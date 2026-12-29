@@ -408,7 +408,7 @@
     display: inline;
 }
 
-.search_top_border .search_info li:first-child::after {
+.search_top_border .search_info li:first-child:has(+ li:not([hidden]))::after {
     content: "";
     display: inline-flex;
     width: var(--search-list-width-border);

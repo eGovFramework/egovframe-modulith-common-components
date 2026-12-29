@@ -1,22 +1,27 @@
 package egovframework.com.ext.ops.web;
 
 import egovframework.com.cmm.pagination.EgovPaginationFormat;
+import egovframework.com.ext.ops.service.BbsSearchException;
 import egovframework.com.ext.ops.service.BoardVO;
 import egovframework.com.ext.ops.service.BoardVectorVO;
 import egovframework.com.ext.ops.service.EgovBbsSearchService;
 import lombok.RequiredArgsConstructor;
 import org.egovframe.rte.ptl.mvc.tags.ui.pagination.PaginationInfo;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Controller
@@ -25,6 +30,7 @@ import java.util.Map;
 public class EgovBbsSearchController {
 
     private final EgovBbsSearchService service;
+    private final MessageSource messageSource;
     @Value("${egov.textsearch.count}")
     private int textSearchCount;
     @Value("${egov.textsearch.page.size}")
@@ -51,8 +57,16 @@ public class EgovBbsSearchController {
         return "ext/ops/vectorSearchResult";
     }
 
+    @ExceptionHandler(BbsSearchException.class)
+    public ResponseEntity<Map<String, String>> handleSearchFailure(Locale locale) {
+        String message = messageSource.getMessage("ScomExtOps.comQaOpsInfoVO.search.error", null,
+                "An error occurred during the search.", locale);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("status", "error", "message", message));
+    }
+
     @PostMapping("/textSearchResult")
-    public ResponseEntity<?> selectBbsTextSearchList(@ModelAttribute BoardVO boardVO) throws Exception {
+    public ResponseEntity<?> selectBbsTextSearchList(@ModelAttribute BoardVO boardVO) {
         if (boardVO.getPageIndex() < 1) {
             return ResponseEntity.badRequest().body("pageIndex must be greater than zero");
         }
@@ -79,7 +93,7 @@ public class EgovBbsSearchController {
     }
 
     @PostMapping("/vectorSearchResult")
-    public ResponseEntity<?> selectBbsVectorSearchList(@ModelAttribute BoardVO boardVO) throws Exception {
+    public ResponseEntity<?> selectBbsVectorSearchList(@ModelAttribute BoardVO boardVO) {
         if (boardVO.getPageIndex() < 1) {
             return ResponseEntity.badRequest().body("pageIndex must be greater than zero");
         }
