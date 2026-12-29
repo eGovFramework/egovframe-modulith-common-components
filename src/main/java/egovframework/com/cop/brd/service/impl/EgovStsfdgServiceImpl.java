@@ -18,8 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service("brdEgovStsfdgService")
 @Slf4j
@@ -39,21 +41,15 @@ public class EgovStsfdgServiceImpl extends EgovAbstractServiceImpl implements Eg
     public Map<String, Object> selectStsfdgList(StsfdgVO stsfdgVO) {
         Sort sort = Sort.by(Sort.Direction.DESC, "frstRegistPnttm");
         Pageable pageable = PageRequest.of(stsfdgVO.getFirstIndex(), stsfdgVO.getRecordCountPerPage(), sort);
-        Page<StsfdgVO> sList = egovStsfdgRepository.findAllByBbsIdAndNttIdAndUseAt(stsfdgVO.getBbsId(), stsfdgVO.getNttId(), "Y", pageable).map(EgovBoardUtility::stsfdgEntiyToVO);
-        List<StsfdgVO> cntList = egovStsfdgRepository.findAllByBbsIdAndNttIdAndUseAt(stsfdgVO.getBbsId(), stsfdgVO.getNttId(), "Y").stream().map(EgovBoardUtility::stsfdgEntiyToVO).collect(Collectors.toList());
-
-        // 만족도 평균값
-        double cnts = 0;
-        for (StsfdgVO vo : cntList) {
-            cnts += vo.getStsfdg();
-        }
-        double stsfdgAverage = (double) Math.round((cnts / cntList.size()) * 10) / 10;
-
-        log.debug("총점 >> " + stsfdgAverage);
+        String bbsId = stsfdgVO.getBbsId();
+        long nttId = stsfdgVO.getNttId();
+        Page<StsfdgVO> sList = egovStsfdgRepository.findAllByBbsIdAndNttIdAndUseAt(bbsId, nttId, "Y", pageable)
+                .map(EgovBoardUtility::stsfdgEntiyToVO);
+        double average = sList.getTotalElements() == 0 ? 0.0 : egovStsfdgRepository.averageRating(bbsId, nttId);
 
         Map<String, Object> response = new HashMap<>();
         response.put("sList", sList);
-        response.put("stsfdgAverage", stsfdgAverage);
+        response.put("stsfdgAverage", Math.round(average * 10) / 10.0);
 
         return response;
     }

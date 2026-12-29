@@ -537,6 +537,9 @@
                                         const response = result.response.content;
                                         document.querySelector("#satisfaction-list").innerHTML = "";
                                         document.querySelector(".krds-pagination").innerHTML = "";
+                                        document.querySelector("#satisAverage").textContent = result.satisAvr;
+                                        document.querySelector(".totalStar").style.width = (result.satisAvr * 20) + '%';
+                                        document.querySelector(".satisfactionTotalCnt").textContent = result.response.totalElements;
 
                                         if (result.response.totalElements === 0) {
                                             document.querySelector(".krds-pagination").style.display = "none";
@@ -565,9 +568,6 @@
                                                 document.querySelector("#satisfaction-list").insertAdjacentHTML("beforeend", stsfdgList);
                                             });
 
-                                            document.querySelector("#satisAverage").textContent = result.satisAvr;
-                                            document.querySelector(".totalStar").style.width = ((result.satisAvr) * 20) + '%';
-                                            document.querySelector(".satisfactionTotalCnt").textContent = result.response.totalElements;
                                             document.querySelector(".krds-pagination").style.display = "flex";
                                             document.querySelector(".krds-pagination").innerHTML = result.pagination;
                                         }
