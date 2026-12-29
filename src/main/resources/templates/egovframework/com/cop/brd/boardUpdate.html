@@ -148,9 +148,7 @@
                                             <div class="file-upload">
                                                 <p class="txt">첨부할 파일을 여기에 끌어다 놓거나,</br> 파일 선택 버튼을 눌러 파일을 직접 선택해주세요.</p>
                                                 <div class="file-upload-btn-wrap">
-                                                    <input class="sr-only" id="fileUpload" multiple="multiple"
-                                                           name="atchFile"
-                                                           type="file">
+                                                    <input class="sr-only" id="fileUpload" multiple="multiple" type="file">
                                                     <label for="fileUpload">
                                                         <button class="krds-btn medium" th:text="#{input.cSelect}"
                                                                 type="button"><i
@@ -177,7 +175,6 @@
                                 <input th:field="*{parntscttNo}" type="hidden">
                                 <input th:field="*{answerAt}" type="hidden">
                                 <input th:field="*{answerLc}" type="hidden">
-                                <input th:field="*{atchFileId}" type="hidden">
                             </form>
                         </div>
                         <script th:inline="javascript" th:type="module">
@@ -226,7 +223,7 @@
                             const bbsId = document.getElementById("bbsId").value;
                             const nttId = document.getElementById("nttId").value;
                             const answerAt = document.getElementById("answerAt").value;
-                            let atchFileId = document.getElementById("atchFileId").value;
+                            let atchFileId = null;
                             let deleteFileSn = [];
 
                             // 게시판 상세 정보 및 설정
@@ -440,7 +437,6 @@
                                         document.getElementById("nttCn").value = result.nttCn;
                                         document.getElementById("startDate").value = result.ntceBgnde;
                                         document.getElementById("endDate").value = result.ntceEndde;
-                                        document.getElementById("atchFileId").value = result.atchFileId;
 
                                         if (result.noticeAt === "Y") {
                                             document.getElementById("noticeAt").checked = true;
@@ -545,9 +541,11 @@
                                 const frm = document.getElementById("updateForm");
                                 const formData = new FormData(frm);
 
-                                if (fileList && fileList.length > 0) {
-                                    fileList.forEach(file => formData.append("fileList", file));
-                                }
+                                fileList.forEach(file => {
+                                    if (file instanceof File) {
+                                        formData.append("fileList", file);
+                                    }
+                                });
 
                                 const delData = {
                                     atchFileId: atchFileId,

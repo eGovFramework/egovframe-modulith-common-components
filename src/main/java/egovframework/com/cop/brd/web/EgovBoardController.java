@@ -214,16 +214,7 @@ public class EgovBoardController {
         }
 
         List<MultipartFile> files = multiRequest.getFiles("fileList");
-        log.debug("##### boardInsert >>> {}", files.size());
-
         Map<String, String> userInfo = loginUserContextResolver.resolve(request);
-
-        // 첨부 없음·히든 미전송 시 빈 문자열이면 decrypt 시 ARIA 패딩 예외(ArrayIndexOutOfBoundsException) 발생
-        if (StringUtils.isNotBlank(bbsVO.getAtchFileId())) {
-            String decodeId = egovEnvCryptoService.decrypt(bbsVO.getAtchFileId());
-            String decodeFileId = StringUtils.substringBefore(decodeId, "|");
-            bbsVO.setAtchFileId(decodeFileId);
-        }
 
         BbsVO result;
         try {

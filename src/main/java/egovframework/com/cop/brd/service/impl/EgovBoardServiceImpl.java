@@ -246,13 +246,7 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
 
         bbsVO.setNttCn(EgovBoardContentSanitizer.sanitize(bbsVO.getNttCn()));
 
-        String attachFileId = null;
-        if (!files.isEmpty()) {
-            List<FileVO> filsVOList = egovFileUtility.parseFile(files);
-            attachFileId = egovFileService.insertFiles(filsVOList);
-        }
-
-        bbsVO.setAtchFileId(attachFileId);
+        bbsVO.setAtchFileId(saveAttachments(files, null));
         bbsVO.setFrstRegisterId(userInfo.get("uniqId"));
         bbsVO.setLastUpdusrId(userInfo.get("uniqId"));
         bbsVO.setUseAt("Y");
@@ -304,15 +298,6 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
 
         assertUpdateAuthorized(bbsVO, userInfo);
 
-        if (!files.isEmpty()) {
-            List<FileVO> filsVOList = egovFileUtility.parseFile(files);
-            for (int i = 0; i < filsVOList.size(); i++) {
-                filsVOList.get(i).setAtchFileId(bbsVO.getAtchFileId());
-            }
-            egovFileService.insertFiles(filsVOList);
-        }
-
-//            BoardDTO dto = repository.selectBbsDetail(bbsVO.getBbsId(), bbsVO.getNttId());
         BoardDTO dto = selectboardDetail(bbsVO);
         if (dto == null) {
             throw new IllegalStateException("수정 대상 글을 찾을 수 없습니다.");
@@ -324,20 +309,30 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
         dto.setNttSj(bbsVO.getNttSj());
         dto.setNtceBgnde(bbsVO.getNtceBgnde());
         dto.setNtceEndde(bbsVO.getNtceEndde());
-        if (StringUtils.isNotBlank(bbsVO.getAtchFileId())) {
-            dto.setAtchFileId(bbsVO.getAtchFileId());
-        }
+        dto.setAtchFileId(saveAttachments(files, dto.getAtchFileId()));
         BeanUtils.copyProperties(dto, bbsVO);
 
         bbsVO.setLastUpdtPnttm(String.valueOf(LocalDateTime.now()));
         bbsVO.setLastUpdusrId(userInfo.get("uniqId"));
 
-        repository.save(EgovBoardUtility.bbsVOToEntity(bbsVO));
-
         bbsVO = EgovBoardUtility.bbsEntityToVO(repository.save(EgovBoardUtility.bbsVOToEntity(bbsVO)));
 
         syncLogProcess(bbsVO);
         return bbsVO;
+    }
+
+    private String saveAttachments(List<MultipartFile> files, String existingId) throws IOException, FdlException {
+        if (files.isEmpty()) {
+            return existingId;
+        }
+        List<FileVO> attachments = egovFileUtility.parseFile(files);
+        if (attachments.isEmpty()) {
+            return existingId;
+        }
+        if (StringUtils.isNotBlank(existingId)) {
+            attachments.forEach(file -> file.setAtchFileId(existingId));
+        }
+        return egovFileService.insertFiles(attachments);
     }
 
     @Transactional
