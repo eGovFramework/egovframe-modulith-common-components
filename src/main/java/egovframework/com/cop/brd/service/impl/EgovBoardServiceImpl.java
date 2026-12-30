@@ -359,16 +359,18 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
         bbsVO.setNoticeAt(bbs.getNoticeAt());
         bbsVO.setSortOrdr(bbs.getSortOrdr());
         bbsVO.setAnswerAt(bbs.getAnswerAt());
+        bbsVO.setParntscttNo(bbs.getParntscttNo());
 
-        // 메인(최상위)게시글인 경우
-        if ("N".equals(bbsVO.getNoticeAt())) {
-            List<Bbs> bbsList = repository.findAllByBbsIdAndSortOrdr(bbsId, (long) bbsVO.getSortOrdr());
+        // 메인(최상위)게시글인 경우 — 공지 여부와 관계없이 답글을 함께 비활성화한다.
+        if (bbs.getParntscttNo() == 0) {
+            // 답글을 찾는다 — parntscttNo가 메인글의 nttId와 동일한 게시글
+            List<Bbs> replyList = repository.findAllByParntscttNo(Math.toIntExact(bbs.getBbsId().getNttId()));
+            System.out.println("답글 조회: parntscttNo=" + bbs.getBbsId().getNttId() + ", 찾은 답글 수: " + replyList.size());
             List<Comment> commentList = egovCommentRepository.findAllByCommentId_BbsIdAndCommentId_NttId(bbsVO.getBbsId(), bbsVO.getNttId());
-            if (bbsList != null) {
-                for (int i = 0; i < bbsList.size(); i++) {
-                    bbsList.get(i).setUseAt("N");
-                    repository.save(bbsList.get(i));
-                }
+            for (Bbs reply : replyList) {
+                reply.setUseAt("N");
+                repository.save(reply);
+                System.out.println("답글 비활성화: nttId=" + reply.getBbsId().getNttId() + ", useAt=" + reply.getUseAt());
             }
 
             if (commentList != null) {
