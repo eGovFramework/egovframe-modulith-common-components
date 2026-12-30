@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
@@ -64,6 +65,7 @@ public class EgovCommentServiceImpl extends EgovAbstractServiceImpl implements E
         commentRepository.save(EgovBoardUtility.commentVOToEntity(commentVO));
     }
 
+    @Transactional
     @Override
     public void deleteArticleComment(CommentVO commentVO, Map<String, String> userInfo) {
         CommentId commentId = new CommentId();
