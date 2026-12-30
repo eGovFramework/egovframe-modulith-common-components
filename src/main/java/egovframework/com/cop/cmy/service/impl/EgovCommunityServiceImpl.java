@@ -81,13 +81,14 @@ public class EgovCommunityServiceImpl extends EgovAbstractServiceImpl implements
     @Override
     public Page<CommunityDTO> list(CommunityVO communityVO) {
         Pageable pageable = PageRequest.of(communityVO.getFirstIndex(), communityVO.getRecordCountPerPage());
-        String searchCondition = communityVO.getSearchCondition();
         String searchKeyword = communityVO.getSearchKeyword();
 
         QCmmnty cmmnty = QCmmnty.cmmnty;
 
+        // 검색 조건이 정의되지 않은 경우(미매칭)에도 키워드로 이름 검색을 수행한다.
+        // 조건 미매칭 시 필터 없이 전체 목록이 노출되는 것을 방지한다.
         BooleanBuilder where = new BooleanBuilder();
-        if ("1".equals(searchCondition) && searchKeyword != null && !searchKeyword.isEmpty()) {
+        if (searchKeyword != null && !searchKeyword.isEmpty()) {
             where.and(cmmnty.cmmntyNm.contains(searchKeyword));
         }
 

@@ -83,13 +83,14 @@ public class EgovBlogServiceImpl extends EgovAbstractServiceImpl implements Egov
     @Override
     public Page<BlogDTO> list(BlogVO blogVO) {
         Pageable pageable = PageRequest.of(blogVO.getFirstIndex(), blogVO.getRecordCountPerPage());
-        String searchCondition = blogVO.getSearchCondition();
         String searchKeyword = blogVO.getSearchKeyword();
 
         QBlog blog = QBlog.blog;
 
+        // 검색 조건이 정의되지 않은 경우(미매칭)에도 키워드로 이름 검색을 수행한다.
+        // 조건 미매칭 시 필터 없이 전체 목록이 노출되는 것을 방지한다.
         BooleanBuilder where = new BooleanBuilder();
-        if ("1".equals(searchCondition) && searchKeyword != null && !searchKeyword.isEmpty()) {
+        if (searchKeyword != null && !searchKeyword.isEmpty()) {
             where.and(blog.blogNm.contains(searchKeyword));
         }
 
