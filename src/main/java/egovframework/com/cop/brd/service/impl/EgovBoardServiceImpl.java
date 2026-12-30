@@ -56,6 +56,7 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
     private final JPAQueryFactory queryFactory;
     private final BbsMasterApi bbsMasterApi;
     private final UserLookupApi userLookupApi;
+    private final jakarta.persistence.EntityManager entityManager;
 
     @Value("${opensearch.synclog.enabled}")
     private boolean syncLogEnabled;
@@ -69,7 +70,8 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
             ApplicationEventPublisher eventPublisher,
             JPAQueryFactory queryFactory,
             BbsMasterApi bbsMasterApi,
-            UserLookupApi userLookupApi
+            UserLookupApi userLookupApi,
+            jakarta.persistence.EntityManager entityManager
     ) {
         this.repository = repository;
         this.egovCommentRepository = egovCommentRepository;
@@ -80,6 +82,7 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
         this.queryFactory = queryFactory;
         this.bbsMasterApi = bbsMasterApi;
         this.userLookupApi = userLookupApi;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -213,29 +216,33 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
 
         QBbs bbs = QBbs.bbs;
 
-        NumberTemplate<Integer> percentageExpr = Expressions.numberTemplate(Integer.class,
-                "COALESCE(MAX({0}), 0) + 1",
+        NumberTemplate<Integer> incrementedRdcnt = Expressions.numberTemplate(Integer.class,
+                "COALESCE({0}, 0) + 1",
                 bbs.rdcnt);
-
-        int count = Optional.ofNullable(
-                queryFactory
-                        .select(percentageExpr).
-                        from(bbs).
-                        where(bbs.bbsId.bbsId.eq(bbsVO.getBbsId())
-                                .and(bbs.bbsId.nttId.eq(bbsVO.getNttId()))).fetchOne()
-        ).orElse(0);
-
-        bbsVO.setRdcnt(count);
-        bbsVO.setLastUpdusrId(userInfo.get("uniqId"));
 
         LocalDateTime date = LocalDateTime.now().withNano(0);
 
+        // 조회수 증가를 한 문으로 실행해 동시 요청이 같은 값을 읽은 뒤
+        // 갱신하는 interleaving 을 막는다.
         queryFactory.update(bbs)
-                .set(bbs.rdcnt, bbsVO.getRdcnt())
-                .set(bbs.lastUpdusrId, bbsVO.getLastUpdusrId())
+                .set(bbs.rdcnt, incrementedRdcnt)
+                .set(bbs.lastUpdusrId, userInfo.get("uniqId"))
                 .set(bbs.lastUpdtPnttm, date)
                 .where(bbs.bbsId.bbsId.eq(bbsVO.getBbsId()).and(bbs.bbsId.nttId.eq(bbsVO.getNttId())))
                 .execute();
+
+        // JPQL/QueryDSL UPDATE 는 영속성 컨텍스트를 우회하므로, 같은 트랜잭션에서
+        // 이어서 조회할 때 캐시된 구버전 엔티티가 아니라 갱신된 값을 읽도록 비운다.
+        entityManager.clear();
+
+        bbsVO.setRdcnt(Optional.ofNullable(
+                queryFactory
+                        .select(bbs.rdcnt)
+                        .from(bbs)
+                        .where(bbs.bbsId.bbsId.eq(bbsVO.getBbsId())
+                                .and(bbs.bbsId.nttId.eq(bbsVO.getNttId()))).fetchOne()
+        ).orElse(1));
+        bbsVO.setLastUpdusrId(userInfo.get("uniqId"));
 
         return selectboardDetail(bbsVO);
     }
