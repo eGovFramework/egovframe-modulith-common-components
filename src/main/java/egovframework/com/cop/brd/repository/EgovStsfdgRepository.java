@@ -15,4 +15,6 @@ public interface EgovStsfdgRepository extends JpaRepository<Stsfdg, String> {
 
     List<Stsfdg> findAllByBbsIdAndNttIdAndUseAt(String bbsId, Long nttId, String useAt);
 
+    List<Stsfdg> findAllByBbsIdAndNttIdAndWrterId(String bbsId, Long nttId, String wrterId);
+
 }
