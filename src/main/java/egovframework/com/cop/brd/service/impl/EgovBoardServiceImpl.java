@@ -504,7 +504,7 @@ public class EgovBoardServiceImpl extends EgovAbstractServiceImpl implements Ego
      */
     private Predicate writerNameCondition(String searchKeyword) {
         QBbs bbs = QBbs.bbs;
-        List<String> esntlIds = userLookupApi.findEsntlIdsByUserNm(searchKeyword);
+        List<String> esntlIds = userLookupApi.findEsntlIdsByUserNmContaining(searchKeyword);
         // 일치하는 사용자가 없으면 결과가 없도록 항상 거짓인 조건(게시글ID 는 NULL 일 수 없음)
         return esntlIds.isEmpty() ? bbs.bbsId.nttId.isNull() : bbs.frstRegisterId.in(esntlIds);
     }
