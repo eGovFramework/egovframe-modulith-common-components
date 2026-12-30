@@ -115,7 +115,8 @@ public class EgovRoleInfoServiceImpl extends EgovAbstractServiceImpl implements 
 
     @Transactional
     @Override
-    public RoleInfoVO insert(RoleInfoVO roleInfoVO) {
+    public RoleInfoVO insert(RoleInfoVO roleInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
         try {
             String roleTy = roleInfoVO.getRoleTy();
             String prefix = "method".equals(roleTy) ? "mtd-" : "pointcut".equals(roleTy) ? "pct-" : "web-";
@@ -137,7 +138,8 @@ public class EgovRoleInfoServiceImpl extends EgovAbstractServiceImpl implements 
 
     @Transactional
     @Override
-    public RoleInfoVO update(RoleInfoVO roleInfoVO) {
+    public RoleInfoVO update(RoleInfoVO roleInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
         RoleInfo roleInfo = EgovRoleInfoUtility.roleVOToEntity(roleInfoVO);
         return repository.findById(roleInfo.getRoleCode())
                 .map(result -> {

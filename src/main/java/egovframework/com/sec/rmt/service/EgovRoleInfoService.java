@@ -10,9 +10,9 @@ public interface EgovRoleInfoService {
 
     RoleInfoVO detail(RoleInfoVO roleInfoVO, Map<String, String> userInfo);
 
-    RoleInfoVO insert(RoleInfoVO roleInfoVO);
+    RoleInfoVO insert(RoleInfoVO roleInfoVO, Map<String, String> userInfo);
 
-    RoleInfoVO update(RoleInfoVO roleInfoVO);
+    RoleInfoVO update(RoleInfoVO roleInfoVO, Map<String, String> userInfo);
 
     void delete(RoleInfoVO roleInfoVO, Map<String, String> userInfo);
 

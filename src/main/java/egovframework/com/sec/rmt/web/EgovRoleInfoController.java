@@ -108,7 +108,7 @@ public class EgovRoleInfoController {
     }
 
     @PostMapping(value = "/roleInfoInsert")
-    public ResponseEntity<?> roleInfoInsert(@Valid @ModelAttribute RoleInfoVO roleInfoVO, BindingResult bindingResult) {
+    public ResponseEntity<?> roleInfoInsert(@Valid @ModelAttribute RoleInfoVO roleInfoVO, BindingResult bindingResult, HttpServletRequest request) {
         if (bindingResult.hasErrors()) {
             Map<String, String> errors = new HashMap<>();
             for (FieldError error : bindingResult.getFieldErrors()) {
@@ -120,7 +120,8 @@ public class EgovRoleInfoController {
             return ResponseEntity.ok(response);
         }
 
-        RoleInfoVO result = service.insert(roleInfoVO);
+        Map<String, String> userInfo = loginUserContextResolver.resolve(request);
+        RoleInfoVO result = service.insert(roleInfoVO, userInfo);
 
         Map<String, Object> response = new HashMap<>();
         if (!ObjectUtils.isEmpty(result)) {
@@ -133,7 +134,7 @@ public class EgovRoleInfoController {
     }
 
     @PostMapping(value = "/roleInfoUpdate")
-    public ResponseEntity<?> roleInfoUpdate(@Valid @ModelAttribute RoleInfoVO roleInfoVO, BindingResult bindingResult) {
+    public ResponseEntity<?> roleInfoUpdate(@Valid @ModelAttribute RoleInfoVO roleInfoVO, BindingResult bindingResult, HttpServletRequest request) {
         if (bindingResult.hasErrors()) {
             Map<String, String> errors = new HashMap<>();
             for (FieldError error : bindingResult.getFieldErrors()) {
@@ -145,7 +146,8 @@ public class EgovRoleInfoController {
             return ResponseEntity.ok(response);
         }
 
-        RoleInfoVO result = service.update(roleInfoVO);
+        Map<String, String> userInfo = loginUserContextResolver.resolve(request);
+        RoleInfoVO result = service.update(roleInfoVO, userInfo);
 
         Map<String, Object> response = new HashMap<>();
         if (!ObjectUtils.isEmpty(result)) {
