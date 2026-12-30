@@ -39,10 +39,9 @@ public class EgovAuthorRoleServiceImpl extends EgovAbstractServiceImpl implement
     @Override
     public Page<RoleInfoDTO> list(AuthorRoleRelatedVO authorRoleRelatedVO) {
         Pageable pageable = PageRequest.of(authorRoleRelatedVO.getFirstIndex(), authorRoleRelatedVO.getRecordCountPerPage());
-        String searchKeyword = authorRoleRelatedVO.getSearchKeyword();
 
         Page<RoleSummary> roles = roleInfoQueryApi.page(pageable);
-        Map<String, AuthorRoleRelated> relatedByRoleCode = authorRoleRelated(searchKeyword,
+        Map<String, AuthorRoleRelated> relatedByRoleCode = authorRoleRelated(authorRoleRelatedVO.getAuthorCode(),
                 roles.getContent().stream().map(RoleSummary::roleCode).collect(Collectors.toList()));
 
         List<RoleInfoDTO> content = roles.getContent().stream().map(r -> {
