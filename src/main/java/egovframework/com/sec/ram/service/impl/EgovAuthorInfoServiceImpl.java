@@ -54,7 +54,8 @@ public class EgovAuthorInfoServiceImpl extends EgovAbstractServiceImpl implement
 
     @Transactional
     @Override
-    public AuthorInfoVO insert(AuthorInfoVO authorInfoVO) {
+    public AuthorInfoVO insert(AuthorInfoVO authorInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
         AuthorInfo authorInfo = EgovAuthorInfoUtility.authorInfoVOToEntity(authorInfoVO);
         authorInfo.setAuthorCreatDe(LocalDateTime.now().format(formatter));
         return EgovAuthorInfoUtility.authorInfoEntityToVO(repository.save(authorInfo));
@@ -62,10 +63,11 @@ public class EgovAuthorInfoServiceImpl extends EgovAbstractServiceImpl implement
 
     @Transactional
     @Override
-    public AuthorInfoVO update(AuthorInfoVO authorInfoVO) {
+    public AuthorInfoVO update(AuthorInfoVO authorInfoVO, Map<String, String> userInfo) {
+        requireAuthenticated(userInfo);
         boolean result = doDelete(authorInfoVO);
         if (result) {
-            return insert(authorInfoVO);
+            return insert(authorInfoVO, userInfo);
         } else {
             return null;
         }
