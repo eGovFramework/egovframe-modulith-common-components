@@ -66,6 +66,13 @@ public class EgovStsfdgServiceImpl extends EgovAbstractServiceImpl implements Eg
             stsfdgVO.setStsfdgNo(String.valueOf(id));
         }
 
+        // 동일 사용자가 같은 게시글에 이미 평가했으면 중복 등록하지 않음
+        List<Stsfdg> existing = egovStsfdgRepository.findAllByBbsIdAndNttIdAndWrterId(
+                stsfdgVO.getBbsId(), stsfdgVO.getNttId(), userInfo.get("uniqId"));
+        if (!existing.isEmpty()) {
+            return -1;
+        }
+
         if (stsfdgVO.getFrstRegistPnttm() == null) {
             stsfdgVO.setFrstRegistPnttm(LocalDateTime.now());
         } else {
