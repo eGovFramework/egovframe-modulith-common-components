@@ -193,12 +193,14 @@ public class EgovQustnrRespondInfoServiceImpl extends EgovAbstractServiceImpl im
 
     @Transactional
     @Override
-    public QustnrRespondInfoVO insert(QustnrRespondInfoVO qustnrRespondInfoVO) {
+    public QustnrRespondInfoVO insert(QustnrRespondInfoVO qustnrRespondInfoVO, Map<String, String> userInfo) {
         try {
             String qustnrRespondId = idgenService.getNextStringId();
             qustnrRespondInfoVO.setQustnrRespondId(qustnrRespondId);
 
             QustnrRespondInfo qustnrRespondInfo = EgovQustnrRespondInfoUtility.qustnrRespondInfoVOTOEntity(qustnrRespondInfoVO);
+            qustnrRespondInfo.setFrstRegisterId(userInfo.get("uniqId"));
+            qustnrRespondInfo.setLastUpdusrId(userInfo.get("uniqId"));
             qustnrRespondInfo.setFrstRegistPnttm(LocalDateTime.now());
             qustnrRespondInfo.setLastUpdtPnttm(LocalDateTime.now());
 

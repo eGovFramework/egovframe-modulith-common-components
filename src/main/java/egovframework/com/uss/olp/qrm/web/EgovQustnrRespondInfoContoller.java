@@ -130,9 +130,7 @@ public class EgovQustnrRespondInfoContoller {
         }
 
         Map<String, String> userInfo = loginUserContextResolver.resolve(request);
-        qustnrRespondInfoVO.setFrstRegisterId(userInfo.get("uniqId"));
-        qustnrRespondInfoVO.setLastUpdusrId(userInfo.get("uniqId"));
-        QustnrRespondInfoVO result = service.insert(qustnrRespondInfoVO);
+        QustnrRespondInfoVO result = service.insert(qustnrRespondInfoVO, userInfo);
 
         Map<String, Object> response = new HashMap<>();
         if (!ObjectUtils.isEmpty(result)) {

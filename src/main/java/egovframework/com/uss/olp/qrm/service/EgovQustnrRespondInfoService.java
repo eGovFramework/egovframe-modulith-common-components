@@ -15,7 +15,7 @@ public interface EgovQustnrRespondInfoService {
 
     QustnrRespondInfoDTO detail(QustnrRespondInfoVO qustnrRespondInfoVO, Map<String, String> userInfo);
 
-    QustnrRespondInfoVO insert(QustnrRespondInfoVO qustnrRespondInfoVO);
+    QustnrRespondInfoVO insert(QustnrRespondInfoVO qustnrRespondInfoVO, Map<String, String> userInfo);
 
     QustnrRespondInfoVO update(QustnrRespondInfoVO qustnrRespondInfoVO, Map<String, String> userInfo);
 
