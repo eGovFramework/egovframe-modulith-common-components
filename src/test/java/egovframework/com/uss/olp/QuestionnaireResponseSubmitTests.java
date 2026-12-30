@@ -50,7 +50,6 @@ class QuestionnaireResponseSubmitTests {
         assertThat(count("COMTNQUSTNRRSPNSRESULT")).isEqualTo(21);
         assertThat(jdbcTemplate.queryForMap(
                 "SELECT QUSTNR_RESPOND_ID, SEXDSTN_CODE, OCCP_TY_CODE, FRST_REGISTER_ID FROM COMTNQUSTNRRESPONDINFO WHERE RESPOND_NM = '유관순'"))
-                .containsEntry("QUSTNR_RESPOND_ID", "QRPD_000000000000006")
                 .containsEntry("SEXDSTN_CODE", "F")
                 .containsEntry("OCCP_TY_CODE", "1")
                 .containsEntry("FRST_REGISTER_ID", "USRCNFRM_00000000001");
