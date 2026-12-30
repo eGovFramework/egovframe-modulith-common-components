@@ -108,7 +108,7 @@ public class EgovAuthorInfoController {
     }
 
     @PostMapping(value = "/authorInfoInsert")
-    public ResponseEntity<?> authorInfoInsert(@Valid @ModelAttribute AuthorInfoVO authorInfoVO, BindingResult bindingResult) {
+    public ResponseEntity<?> authorInfoInsert(@Valid @ModelAttribute AuthorInfoVO authorInfoVO, BindingResult bindingResult, HttpServletRequest request) {
         // 이미 사용 중인 키로 등록하면 기존 데이터가 덮어써지므로 입력 오류로 처리
         if (!bindingResult.hasFieldErrors("authorCode") && service.exists(authorInfoVO)) {
             bindingResult.rejectValue("authorCode", "duplicate", "이미 사용 중인 권한코드입니다.");
@@ -124,7 +124,8 @@ public class EgovAuthorInfoController {
             return ResponseEntity.ok(response);
         }
 
-        AuthorInfoVO result = service.insert(authorInfoVO);
+        Map<String, String> userInfo = loginUserContextResolver.resolve(request);
+        AuthorInfoVO result = service.insert(authorInfoVO, userInfo);
 
         Map<String, Object> response = new HashMap<>();
         if (!ObjectUtils.isEmpty(result)) {
@@ -137,7 +138,7 @@ public class EgovAuthorInfoController {
     }
 
     @PostMapping(value = "/authorInfoUpdate")
-    public ResponseEntity<?> authorInfoUpdate(@Valid @ModelAttribute AuthorInfoVO authorInfoVO, BindingResult bindingResult) {
+    public ResponseEntity<?> authorInfoUpdate(@Valid @ModelAttribute AuthorInfoVO authorInfoVO, BindingResult bindingResult, HttpServletRequest request) {
         if (bindingResult.hasErrors()) {
             Map<String, String> errors = new HashMap<>();
             for (FieldError error : bindingResult.getFieldErrors()) {
@@ -149,7 +150,8 @@ public class EgovAuthorInfoController {
             return ResponseEntity.ok(response);
         }
 
-        AuthorInfoVO result = service.update(authorInfoVO);
+        Map<String, String> userInfo = loginUserContextResolver.resolve(request);
+        AuthorInfoVO result = service.update(authorInfoVO, userInfo);
 
         Map<String, Object> response = new HashMap<>();
         if (!ObjectUtils.isEmpty(result)) {

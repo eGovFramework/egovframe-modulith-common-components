@@ -10,9 +10,9 @@ public interface EgovAuthorManageService {
 
     AuthorInfoVO detail(AuthorInfoVO authorInfoVO, Map<String, String> userInfo);
 
-    AuthorInfoVO insert(AuthorInfoVO authorInfoVO);
+    AuthorInfoVO insert(AuthorInfoVO authorInfoVO, Map<String, String> userInfo);
 
-    AuthorInfoVO update(AuthorInfoVO authorInfoVO);
+    AuthorInfoVO update(AuthorInfoVO authorInfoVO, Map<String, String> userInfo);
 
     boolean delete(AuthorInfoVO authorInfoVO, Map<String, String> userInfo);
 
