@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
@@ -58,6 +59,7 @@ public class EgovStsfdgServiceImpl extends EgovAbstractServiceImpl implements Eg
         return response;
     }
 
+    @Transactional
     @Override
     public int insertStsfdg(StsfdgVO stsfdgVO, Map<String, String> userInfo) throws FdlException {
         log.debug("별점 >> " + stsfdgVO.getStsfdg());
@@ -82,6 +84,7 @@ public class EgovStsfdgServiceImpl extends EgovAbstractServiceImpl implements Eg
         return 0;
     }
 
+    @Transactional
     @Override
     public int deleteStsfdg(String stsfdgNo, Map<String, String> userInfo) {
         log.debug("삭제할 번호 >> " + stsfdgNo);
