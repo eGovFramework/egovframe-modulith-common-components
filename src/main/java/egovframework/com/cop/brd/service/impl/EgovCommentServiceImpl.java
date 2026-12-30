@@ -24,6 +24,9 @@ import java.util.Objects;
 @Service("brdEgovCommentService")
 public class EgovCommentServiceImpl extends EgovAbstractServiceImpl implements EgovCommentService {
 
+    // COMTNCOMMENT.ANSWER 는 VARCHAR(200) 이다.
+    private static final int COMMENT_CONTENT_MAX_LENGTH = 200;
+
     private final EgovCommentRepository commentRepository;
 
     @Qualifier("egovAnswerNoGnrService")
@@ -43,6 +46,13 @@ public class EgovCommentServiceImpl extends EgovAbstractServiceImpl implements E
 
     @Override
     public void insertArticleComment(CommentVO commentVO, Map<String, String> userInfo) throws FdlException {
+        // 본문 길이가 열 너비를 넘으면 DB에서 DataIntegrityViolationException 이
+        // 터진다. 등록 전에 거부한다.
+        String answer = commentVO.getAnswer();
+        if (answer == null || answer.isBlank() || answer.length() > COMMENT_CONTENT_MAX_LENGTH) {
+            throw new FdlException("댓글 본문은 1자 이상 200자 이하여야 합니다.");
+        }
+
         if (commentVO.getAnswerNo() == null) {
             Long id = idgenServiceComment.getNextLongId();
             commentVO.setAnswerNo(id);
