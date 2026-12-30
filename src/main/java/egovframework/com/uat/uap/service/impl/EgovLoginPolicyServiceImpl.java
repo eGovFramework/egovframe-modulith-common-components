@@ -47,7 +47,7 @@ public class EgovLoginPolicyServiceImpl extends EgovAbstractServiceImpl implemen
 
         UserSearch search = UserSearch.none();
         if ("1".equals(searchCondition) && !ObjectUtils.isEmpty(searchKeyword)) {
-            search = new UserSearch(null, searchKeyword, null);
+            search = new UserSearch(searchKeyword, null, null);
         }
 
         Page<UserSummary> users = userLookupApi.searchUsers(search, pageable, UserSort.USER_ID);
