@@ -114,7 +114,7 @@ public class EgovBoardController {
         List<BoardDTO> noticeList = service.noticeList(bbsVO);
         int noticeCnt = noticeList.size();
         if (noticeCnt != 0) {
-            bbsVO.setPageUnit(pageUnit - noticeCnt);
+            bbsVO.setPageUnit(Math.max(pageUnit - noticeCnt, 1));
         }
 
         Map<String, String> userInfo = loginUserContextResolver.resolve(request);
@@ -122,7 +122,7 @@ public class EgovBoardController {
 
         PaginationInfo paginationInfo = new PaginationInfo();
         paginationInfo.setCurrentPageNo(bbsVO.getPageIndex());
-        paginationInfo.setRecordCountPerPage(pageUnit - noticeCnt);
+        paginationInfo.setRecordCountPerPage(Math.max(pageUnit - noticeCnt, 1));
         paginationInfo.setPageSize(pageSize);
         paginationInfo.setTotalRecordCount(((Long) response.get("totalElements")).intValue());
 
