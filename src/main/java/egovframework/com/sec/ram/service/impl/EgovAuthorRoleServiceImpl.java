@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -90,7 +91,8 @@ public class EgovAuthorRoleServiceImpl extends EgovAbstractServiceImpl implement
 
     @Transactional
     @Override
-    public AuthorRoleRelatedVO insert(AuthorRoleRelatedVO authorRoleRelatedVO) {
+    public AuthorRoleRelatedVO insert(AuthorRoleRelatedVO authorRoleRelatedVO, Map<String, String> userInfo) {
+        assertAuthenticated(userInfo);
         AuthorRoleRelated authorRoleRelated = EgovAuthorInfoUtility.authorRoleRelatedVOToEntity(authorRoleRelatedVO);
         authorRoleRelated.setCreatDt(LocalDateTime.now());
         return EgovAuthorInfoUtility.authorRoleRelatedEntityToVO(repository.save(authorRoleRelated));
@@ -98,10 +100,17 @@ public class EgovAuthorRoleServiceImpl extends EgovAbstractServiceImpl implement
 
     @Transactional
     @Override
-    public boolean delete(AuthorRoleRelatedVO authorRoleRelatedVO) {
+    public boolean delete(AuthorRoleRelatedVO authorRoleRelatedVO, Map<String, String> userInfo) {
+        assertAuthenticated(userInfo);
         AuthorRoleRelated authorRoleRelated = EgovAuthorInfoUtility.authorRoleRelatedVOToEntity(authorRoleRelatedVO);
         repository.delete(authorRoleRelated);
         return !repository.existsById(authorRoleRelated.getAuthorRoleRelatedId());
+    }
+
+    private static void assertAuthenticated(Map<String, String> userInfo) {
+        if (userInfo == null || ObjectUtils.isEmpty(userInfo.get("uniqId"))) {
+            throw new IllegalStateException("인증 정보가 없습니다.");
+        }
     }
 
 }

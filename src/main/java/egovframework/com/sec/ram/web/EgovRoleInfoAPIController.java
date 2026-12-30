@@ -1,6 +1,7 @@
 package egovframework.com.sec.ram.web;
 
 import egovframework.com.cmm.pagination.EgovKrdsPaginationRenderer;
+import egovframework.com.cmm.security.LoginUserContextResolver;
 import egovframework.com.sec.event.RoleMetadataChangedEvent;
 import egovframework.com.sec.ram.service.AuthorRoleRelatedVO;
 import egovframework.com.sec.ram.service.EgovAuthorRoleService;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -32,6 +34,7 @@ public class EgovRoleInfoAPIController {
     private final EgovAuthorRoleService service;
     private final ApplicationEventPublisher eventPublisher;
     private final EgovKrdsPaginationRenderer egovKrdsPaginationRenderer;
+    private final LoginUserContextResolver loginUserContextResolver;
     @Value("${egov.page.unit}")
     private int pageUnit;
     @Value("${egov.page.size}")
@@ -67,8 +70,10 @@ public class EgovRoleInfoAPIController {
             @RequestParam String authorCodes,
             @RequestParam String roleCodes,
             @RequestParam String regYns,
-            @ModelAttribute AuthorRoleRelatedVO authorRoleRelatedVO
+            @ModelAttribute AuthorRoleRelatedVO authorRoleRelatedVO,
+            HttpServletRequest request
     ) {
+        Map<String, String> userInfo = loginUserContextResolver.resolve(request);
         String[] strAuthorCodes = authorCodes.split(";");
         String[] strRoleCodes = roleCodes.split(";");
         String[] strRegYns = regYns.split(";");
@@ -86,10 +91,10 @@ public class EgovRoleInfoAPIController {
             authorRoleRelatedVO.setRoleCode(strRoleCodes[i]);
 
             if ("Y".equals(strRegYns[i])) {
-                result = service.delete(authorRoleRelatedVO);
-                service.insert(authorRoleRelatedVO);
+                result = service.delete(authorRoleRelatedVO, userInfo);
+                service.insert(authorRoleRelatedVO, userInfo);
             } else {
-                result = service.delete(authorRoleRelatedVO);
+                result = service.delete(authorRoleRelatedVO, userInfo);
             }
         }
 
