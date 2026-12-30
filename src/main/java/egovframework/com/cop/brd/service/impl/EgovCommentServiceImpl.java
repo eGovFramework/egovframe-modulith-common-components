@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class EgovCommentServiceImpl extends EgovAbstractServiceImpl implements E
         return commentRepository.findAllByCommentId_BbsIdAndCommentId_NttIdAndUseAt(commentVO.getBbsId(), commentVO.getNttId(), "Y", pageable).map(EgovBoardUtility::commentEntityToVO);
     }
 
+    @Transactional
     @Override
     public void insertArticleComment(CommentVO commentVO, Map<String, String> userInfo) throws FdlException {
         if (commentVO.getAnswerNo() == null) {
@@ -50,6 +52,7 @@ public class EgovCommentServiceImpl extends EgovAbstractServiceImpl implements E
 
         if (commentVO.getFrstRegistPnttm() == null) {
             commentVO.setFrstRegistPnttm(LocalDateTime.now());
+            commentVO.setLastUpdtPnttm(LocalDateTime.now());
         } else {
             commentVO.setLastUpdtPnttm(LocalDateTime.now());
         }
