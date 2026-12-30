@@ -110,8 +110,12 @@ public class EgovCommunityServiceImpl extends EgovAbstractServiceImpl implements
         // 등록자명은 로그인 모듈의 사용자 조회 API 로 가져온다.
         Map<String, String> userNames = userLookupApi.findUserNamesByEsntlIds(
                 results.stream().map(Cmmnty::getFrstRegisterId).collect(Collectors.toSet()));
+        // 템플릿명은 게시판관리 모듈의 템플릿 조회 API 로 가져온다.
+        Map<String, String> templateNames = bbsMasterApi.findTemplateNames(
+                results.stream().map(Cmmnty::getTmplatId).collect(Collectors.toSet()));
         List<CommunityDTO> content = results.stream()
-                .map(item -> toDTO(item, userNames.getOrDefault(item.getFrstRegisterId(), ""), ""))
+                .map(item -> toDTO(item, userNames.getOrDefault(item.getFrstRegisterId(), ""),
+                        Objects.requireNonNullElse(templateNames.get(item.getTmplatId()), "")))
                 .collect(Collectors.toList());
         return new PageImpl<>(content, pageable, total);
     }
