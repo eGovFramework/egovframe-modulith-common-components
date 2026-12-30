@@ -83,7 +83,7 @@ public class EgovCommentAPIController {
         log.debug("댓글 >> " + commentVO.getAnswer());
 
         Map<String, String> userInfo = loginUserContextResolver.resolve(request);
-        if (!commentVO.getAnswer().isEmpty()) {
+        if (commentVO.getAnswer() != null && !commentVO.getAnswer().isEmpty()) {
             articleCommentService.insertArticleComment(commentVO, userInfo);
         }
 
